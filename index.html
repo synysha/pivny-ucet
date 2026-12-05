@@ -251,6 +251,46 @@ function indView(){
  h+='<div class="row"><button data-a="iundo"'+(ks.length?'':' disabled')+'>Zrušiť posledné</button><button data-a="ipaid"'+(ks.length?'':' disabled')+'>'+(armed==="ipaid"?"Naozaj vynulovať?":"Zaplatil")+'</button></div></div>';
  return h+'<div class="log">Tento účet vidíš len ty. Ostatným sa nezobrazuje.</div>'+sumTable([o]);
 }
+var accMsg="";
+function exportAccJpg(){
+ var ids=byT(D.people).filter(function(id){return Object.keys(D.orders[id]||{}).length});
+ if(!ids.length){accMsg="Účet je prázdny, nie je čo exportovať.";render();return}
+ var FONT='"Inter","SF Pro Text",-apple-system,"Segoe UI",Roboto,sans-serif',W=2532,H0=1170,P=56,GAP=22,HH=212,FH=54;
+ var people=ids.map(function(id){var e=archObj("g",D.orders[id],D.people[id].name,id);return{n:D.people[id].name,tot:e.tot,ls:Object.keys(e.lines).map(function(k){return e.lines[k]})}});
+ var all=0,cnt=0,agg={},order=[],cr=0;
+ people.forEach(function(p){all+=p.tot;p.ls.forEach(function(l){if(l.n==="Odpočty"){cr+=l.s;return}cnt+=l.c;if(!agg[l.n]){agg[l.n]={n:l.n,c:0,s:0};order.push(l.n)}agg[l.n].c+=l.c;agg[l.n].s+=l.s})});
+ var sum={n:"Súhrn",tot:all,sum:true,ls:order.map(function(k){return agg[k]}).concat(cr?[{n:"Odpočty",c:1,s:cr}]:[])};
+ var cards=[sum].concat(people);
+ var cv=document.createElement("canvas");cv.width=W;cv.height=H0;var g=cv.getContext("2d");
+ function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+ function fit(t,w){if(g.measureText(t).width<=w)return t;while(t.length>1&&g.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"}
+ function plan(fs,cols){var cw=(W-2*P-GAP*(cols-1))/cols,nf=fs*1.2,lh=fs*1.55,hh=nf*2,pad=fs*.9,colH=[],pos=[];for(var i=0;i<cols;i++)colH.push(0);
+  cards.forEach(function(c){var k=0;for(var i=1;i<cols;i++)if(colH[i]<colH[k])k=i;var ch=pad*2+hh+c.ls.length*lh;pos.push({x:P+k*(cw+GAP),y:colH[k],w:cw,h:ch,c:c,nf:nf,lh:lh,hh:hh,pad:pad,fs:fs});colH[k]+=ch+GAP});
+  return{pos:pos,h:Math.max.apply(null,colH)-GAP}}
+ function need(fs){var nf=fs*1.2,m=0,pad=fs*.9;cards.forEach(function(c){g.font="700 "+nf+"px "+FONT;var a=g.measureText(c.n).width+g.measureText(eur(c.tot)).width+24;g.font="500 "+fs+"px "+FONT;c.ls.forEach(function(l){var b=g.measureText(l.c+"× "+l.n).width+g.measureText(eur(l.s)).width+24;if(b>a)a=b});if(a>m)m=a});return m+2*pad+8}
+ function cwOf(cols){return (W-2*P-GAP*(cols-1))/cols}
+ var AH=H0-HH-FH-P,best=null;
+ search:for(var fs=54;fs>=20;fs-=2){var nd=need(fs);for(var cols=2;cols<=8;cols++){if(cwOf(cols)<nd)break;var pl=plan(fs,cols);if(pl.h<=AH){best=pl;break search}}}
+ var H=H0;if(!best){var bb=null,nd2=need(20);for(var c2=2;c2<=8;c2++){if(bb&&cwOf(c2)<nd2)break;var p2=plan(20,c2);if(!bb||p2.h<bb.h)bb=p2}best=bb;H=Math.ceil(HH+best.h+FH+P)}
+ cv.height=H;g=cv.getContext("2d");
+ g.fillStyle="#0D0D0F";g.fillRect(0,0,W,H);
+ var d=new Date(),ds=d.getDate()+". "+(d.getMonth()+1)+". "+d.getFullYear();
+ g.textBaseline="alphabetic";g.textAlign="left";g.fillStyle="#8E8E93";g.font="700 26px "+FONT;g.fillText("PIVNÝ ÚČET",P,P+22);
+ g.fillStyle="#fff";g.font="800 66px "+FONT;g.fillText("TourDeBeer",P,P+92);
+ g.textAlign="right";g.fillStyle="#8E8E93";g.font="500 30px "+FONT;g.fillText(ds,W-P,P+24);
+ g.fillStyle="#10B981";g.font="800 66px "+FONT;g.fillText(eur(all),W-P,P+92);
+ g.fillStyle="#8E8E93";g.font="500 26px "+FONT;g.fillText(ids.length+" "+(ids.length===1?"osoba":ids.length<5?"osoby":"osôb")+" · "+cnt+" ks",W-P,P+128);
+ best.pos.forEach(function(q){var x=q.x,y=HH+q.y,c=q.c;rr(x,y,q.w,q.h,22);g.fillStyle=c.sum?"#10231c":"#18181B";g.fill();g.lineWidth=2;g.strokeStyle=c.sum?"rgba(16,185,129,.55)":"rgba(255,255,255,.11)";g.stroke();
+  var ix=x+q.pad+4,ex=x+q.w-q.pad-4,ty=y+q.pad+q.nf*1.3;
+  g.textAlign="right";g.fillStyle="#10B981";g.font="800 "+q.nf+"px "+FONT;var tt=eur(c.tot);g.fillText(tt,ex,ty);var tw=g.measureText(tt).width;
+  g.textAlign="left";g.fillStyle="#fff";g.font="700 "+q.nf+"px "+FONT;g.fillText(fit(c.n,q.w-2*q.pad-tw-24),ix,ty);
+  g.strokeStyle="rgba(255,255,255,.12)";g.lineWidth=1.5;g.beginPath();g.moveTo(ix,y+q.pad+q.hh*.92);g.lineTo(ex,y+q.pad+q.hh*.92);g.stroke();
+  c.ls.forEach(function(l,i){var ly=y+q.pad+q.hh+q.lh*(i+.78);g.textAlign="right";g.fillStyle="#fff";g.font="500 "+q.fs+"px "+FONT;var st=eur(l.s);g.fillText(st,ex,ly);var sw=g.measureText(st).width;g.textAlign="left";g.fillStyle=l.n==="Odpočty"?"#fb7185":"#E4E4E7";g.font="500 "+q.fs+"px "+FONT;g.fillText(fit(l.c+"× "+l.n,q.w-2*q.pad-sw-24),ix,ly)})});
+ g.textAlign="center";g.fillStyle="#6b6b72";g.font="500 24px "+FONT;g.fillText("Vygenerované v apke TourDeBeer · "+ds,W/2,H-24);
+ cv.toBlob(function(b){if(!b){accMsg="Export sa nepodaril.";render();return}
+  var fn="TourDeBeer_ucet_"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()+".jpg",file=null;try{file=new File([b],fn,{type:"image/jpeg"})}catch(e){}
+  function dl(){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(a.href)},3000);accMsg="Hotovo, obrázok je stiahnutý.";render()}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){navigator.share({files:[file],title:"TourDeBeer účet"}).then(function(){accMsg="Hotovo.";render()}).catch(function(e){if(e&&e.name==="AbortError"){accMsg="";render()}else dl()})}else dl()},"image/jpeg",0.92)}
 function grpView(){
  var ids=byT(D.people),all=ids.reduce(function(a,id){return a+total(id)},0);
  var h='<div class="card total"><span>Spolu na účte</span><b>'+eur(all)+'</b></div>';
@@ -280,6 +320,7 @@ function grpView(){
  h+=sumTable(ids.map(function(id){return D.orders[id]||{}}));
  var anyO=ids.some(function(id){return Object.keys(D.orders[id]||{}).length});
  if(ids.length)h+='<div class="row" style="margin-top:14px"><button class="pri" data-a="paidall"'+(anyO?'':' disabled')+'>'+(armed==="paidall"?"Naozaj? Všetko zaplatené":"Zaplatené")+'</button></div>';
+ if(ids.length)h+='<div class="row" style="margin-top:10px"><button data-a="accjpg"'+(anyO?'':' disabled')+'>Export účtu do JPG</button></div>'+(accMsg?'<div class="log">'+esc(accMsg)+'</div>':'');
  return h;
 }
 var AREAXY={"Bojnice":[48.7790,18.5830],"Bojnická cesta":[48.7765,18.6020],"Mesto":[48.7745,18.6240],"Necpaly":[48.7850,18.6420],"Sever":[48.7880,18.6260],"Sídlisko":[48.7720,18.6300],"Zábník":[48.7670,18.6210],"Zapotoky":[48.7800,18.6130]};
@@ -1884,6 +1925,7 @@ document.addEventListener("click",function(e){
  else if(a==="exportp"){try{exportPubs();xMsg=""}catch(x){xMsg="Export sa nepodaril: "+x.message}render();return}
  else if(a==="exportx"){try{exportEd(b.dataset.e);xMsg=""}catch(x){xMsg="Export sa nepodaril: "+x.message}render();return}
  else if(a==="mapjpg"){exportMapJpg();return}
+ else if(a==="accjpg"){accMsg="";exportAccJpg();return}
  else if(a==="mroute"){mapRoute=!mapRoute;render();return}
  else if(a==="mc"){mapsc=id;render();return}
  else if(a==="pickpos"){pickPub=pickPub===id?null:id;tmpPos=null;render();return}
