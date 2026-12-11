@@ -684,13 +684,13 @@ function nextNo(){var m=0;Object.keys(D.ed).forEach(function(k){m=Math.max(m,par
 function fix4Obj(n){var o={"meta/fix4":true};HIST.forEach(function(H){var E=n.ed[H.id];if(E&&!E.no&&H.no)o["ed/"+H.id+"/no"]=H.no});Object.keys(n.ed).forEach(function(e){if(n.ed[e].lock==null)o["ed/"+e+"/lock"]=true});return o}
 var umsg="";
 function unlockBlock(){
- var eds=edsSorted().filter(function(e){return D.ed[e].lock}),cl=(D.cm||{}).lock,h='<div class="ct" style="margin-top:18px">Odomknutie</div>';
- if(!eds.length&&!cl)return h+'<div class="log">Nič nie je zamknuté.</div>'+(umsg?'<div class="log">'+esc(umsg)+'</div>':'');
- var parts=[];if(eds.length)parts.push(eds.length+" "+(eds.length===1?"ročník":eds.length<5?"ročníky":"ročníkov"));if(cl)parts.push("hodnotenie plechoviek");
- h+='<div class="log">Zamknuté: '+parts.join(", ")+'. Po zadaní hesla admina sa odomkne všetko naraz.</div><div class="add"><input id="upw" data-f="unlockpw" type="password" placeholder="Heslo admina" autocomplete="off"></div>';
- return h+(umsg?'<div class="log danger">'+esc(umsg)+'</div>':'')}
+ var all=edsSorted(),lockedE=all.filter(function(e){return D.ed[e].lock}),openE=all.length-lockedE.length,cl=(D.cm||{}).lock,h='<div class="ct" style="margin-top:18px">Zamykanie</div>';
+ h+='<div class="log">Ročníky: '+lockedE.length+' z '+all.length+' zamknutých · Plechovky: '+(cl?'zamknuté':'odomknuté')+'</div>';
+ h+='<div class="row"><button data-a="lockeds"'+(openE?'':' disabled')+'>🔒 Zamknúť ročníky</button><button data-a="lockcans"'+(cl?' disabled':'')+'>🔒 Zamknúť plechovky</button></div>';
+ if(lockedE.length||cl)h+='<div class="log" style="margin-top:12px">Odomknutie: zadaj heslo admina a odomkne sa všetko naraz.</div><div class="add"><input id="upw" data-f="unlockpw" type="password" placeholder="Heslo admina" autocomplete="off"></div>';
+ return h+(umsg?'<div class="log'+(/Nesprávne/.test(umsg)?' danger':'')+'">'+esc(umsg)+'</div>':'')}
 function adminCard(){var h='<div class="card"><div class="ct">Admin</div>';
- if(isAdmin())h+='<div class="log">Si prihlásený ako admin. Zamykať môžeš v záložke TourDeBeer, odomykať len tu.</div><div class="row"><button data-a="adminoff">Odhlásiť admina</button></div>'+unlockBlock();
+ if(isAdmin())h+='<div class="log">Si prihlásený ako admin. Zamykať a odomykať môžeš nižšie v časti Zamykanie.</div><div class="row"><button data-a="adminoff">Odhlásiť admina</button></div>'+unlockBlock();
  else if(!D.meta.apin)h+='<div class="log">Nastav si admin PIN (aspoň 4 znaky). Kto ho nastaví ako prvý, je admin.</div><div class="add"><input id="apn" data-enter type="password" placeholder="Nový admin PIN" autocomplete="off"><button class="pri" data-a="setpin">Nastaviť</button></div>';
  else h+='<div class="log">Odomkni admin režim svojím PIN-om.</div><div class="add"><input id="apn" data-enter type="password" placeholder="Admin PIN" autocomplete="off"><button class="pri" data-a="admin">Odomknúť</button></div>';
  return h+(amsg?'<div class="log danger">'+esc(amsg)+'</div>':'')+'</div>'}
@@ -1998,6 +1998,8 @@ document.addEventListener("click",function(e){
  else if(a==="crate"){var crt=cRater();if(!crt||(D.cm||{}).lock)return;var cvv=parseInt(b.dataset.v,10),ck=b.dataset.k,cur=((((D.cv||{})[id]||{})[crt]||{})[ck]);o["cv/"+id+"/"+crt+"/"+ck]=cur===cvv?null:cvv;if(!D.cp[crt])o["cp/"+crt]=true}
  else if(a==="cmok"){if((D.cm||{}).lock)return;var cin=document.querySelector('[data-f="cmn"]'),cnn=cin?parseInt(cin.value,10):parseInt((D.cm||{}).n,10);if(isNaN(cnn)||cnn<1)return;if(cnn>30)cnn=30;o["cm/n"]=cnn;o["cm/ok"]=true}
  else if(a==="cmedit"){if(!isAdmin()||(D.cm||{}).lock)return;o["cm/ok"]=null}
+ else if(a==="lockeds"){if(!isAdmin())return;Object.keys(D.ed).forEach(function(e){if(!D.ed[e].lock)o["ed/"+e+"/lock"]=true});umsg="Ročníky zamknuté."}
+ else if(a==="lockcans"){if(!isAdmin()||(D.cm||{}).lock)return;o["cm/lock"]=true;umsg="Plechovky zamknuté."}
  else if(a==="cmlock"){if(!isAdmin()||(D.cm||{}).lock)return;o["cm/lock"]=true}
  else if(a==="cexport"){try{exportCans();xMsg=""}catch(x){xMsg="Export sa nepodaril: "+x.message}render();return}
  else if(a==="swdel"){if(!isAdmin())return;var sty=b.dataset.t;if(sty==="pub"){o["pubs/"+id]=null;if(openP===id)openP=null}else if(sty==="mem"){if(!isAdmin())return;o["mem/"+id]=null}else if(sty==="item"){if(!D.items[id])return;o["items/"+id]=null}else if(sty==="can"){if(!isAdmin())return;o["cans/"+id]=null}else if(sty==="beer"){o["pubs/"+b.dataset.p+"/beers/"+id]=null}else if(sty==="hist"){var he2=D.hist[id];if(!he2||!(isAdmin()||he2.o===DEV))return;o["hist/"+id]=null}else if(sty==="ppl"){o["people/"+id]=null;o["orders/"+id]=null;if(open===id)open=null}else return}
