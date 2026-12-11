@@ -173,6 +173,7 @@ input.fitw{flex:0 1 auto;min-width:4ch;max-width:calc(100% - 60px)}
 .mrow .ishl,.swr>.li .tapc{margin-left:auto}
 .cbox .oth{background:none;border:0;padding:2px 4px 8px;margin:0}
 .mrow>input.fitw:first-child,.swr>.li>input.fitw{flex:0 1 auto}
+.rt .pri{margin-left:8px;padding:10px 18px;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -815,14 +816,15 @@ function slotCard(k,rt,I){var sl="s"+k,lk=I.lk,ans=(D.ca||{})[sl],rev=lk&&ans&&D
  return h+'</div>'}
 function cansRate(I){
  var cm=I.cm,lk=I.lk,n=I.n,parts=I.parts,rt=cRater(),h='';
- h+='<div class="card"><div class="ct">Plechovky'+(lk?'<span>🔒 zamknuté</span>':'')+'</div><div class="rt"><span class="rl">Počet plechoviek</span><input class="nn" inputmode="numeric" data-f="cmn" value="'+(n||"")+'" placeholder="napr. 5" aria-label="Počet plechoviek"'+(lk?' disabled':'')+'></div></div>';
+ if(!cm.ok&&!lk)h+='<div class="card"><div class="ct">Plechovky</div><div class="rt"><span class="rl">Počet plechoviek</span><input class="nn" inputmode="numeric" data-f="cmn" value="'+(n||"")+'" placeholder="napr. 5" aria-label="Počet plechoviek"><button class="pri" data-a="cmok">OK</button></div></div>';
+ else if(lk)h+='<div class="log" style="margin:0 0 10px">🔒 Hodnotenie plechoviek je zamknuté.</div>';
  if(!n)return h+'<div class="card empty">Zadaj počet plechoviek, ktoré budete hodnotiť.</div>';
  var names=[];for(var k=1;k<=n;k++)names.push("Plechovka "+k);
  if(pagerNames.join("|")!==names.join("|"))pagerIdx=0;pagerNames=names;pagerIdx=Math.max(0,Math.min(pagerIdx,n-1));
  h+='<div class="pgr"><button data-a="pgprev" aria-label="Predošlá plechovka">‹</button><span id="pgind">'+(pagerIdx+1)+' / '+n+' · '+pagerNames[pagerIdx]+'</span><button data-a="pgnext" aria-label="Ďalšia plechovka">›</button></div><div id="pager" class="pager">';
  for(var q=1;q<=n;q++)h+=slotCard(q,rt,I);
  h+='</div>';
- if(I.adm&&!lk)h+='<div class="row"><button data-a="cmlock">🔒 Zamknúť hodnotenie</button></div>';
+ if(I.adm&&!lk)h+='<div class="row"><button data-a="cmlock">🔒 Zamknúť</button>'+(cm.ok?'<button data-a="cmedit">Zmeniť počet</button>':'')+'</div>';
  h+='<div class="row"><button data-a="cexport">Export do Excelu</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
  return h}
 function cansRows(I){var rows=[];for(var k=1;k<=I.n;k++){var sl="s"+k,ch=cVals(sl,"chut"),dz=cVals(sl,"dizajn"),all=ch.concat(dz),ans=(D.ca||{})[sl];rows.push({k:k,name:ans&&D.cans[ans]?D.cans[ans].name:"",abv:ans&&D.cans[ans]?(D.cans[ans].abv||""):"",ch:ch.length?avgs(ch):null,dz:dz.length?avgs(dz):null,a:all.length?avgs(all):null,n:Math.max(ch.length,dz.length)})}return rows}
@@ -1994,6 +1996,8 @@ document.addEventListener("click",function(e){
  else if(a==="cmeclr"){if((D.cm||{}).lock)return;var me0=LS.g("cme");LS.s("cme","");if(!me0){render();return}o["cp/"+me0]=null}
  else if(a==="cprem"){if((D.cm||{}).lock||!isAdmin())return;if(LS.g("cme")===id)LS.s("cme","");o["cp/"+id]=null}
  else if(a==="crate"){var crt=cRater();if(!crt||(D.cm||{}).lock)return;var cvv=parseInt(b.dataset.v,10),ck=b.dataset.k,cur=((((D.cv||{})[id]||{})[crt]||{})[ck]);o["cv/"+id+"/"+crt+"/"+ck]=cur===cvv?null:cvv;if(!D.cp[crt])o["cp/"+crt]=true}
+ else if(a==="cmok"){if((D.cm||{}).lock)return;var cin=document.querySelector('[data-f="cmn"]'),cnn=cin?parseInt(cin.value,10):parseInt((D.cm||{}).n,10);if(isNaN(cnn)||cnn<1)return;if(cnn>30)cnn=30;o["cm/n"]=cnn;o["cm/ok"]=true}
+ else if(a==="cmedit"){if(!isAdmin()||(D.cm||{}).lock)return;o["cm/ok"]=null}
  else if(a==="cmlock"){if(!isAdmin()||(D.cm||{}).lock)return;o["cm/lock"]=true}
  else if(a==="cexport"){try{exportCans();xMsg=""}catch(x){xMsg="Export sa nepodaril: "+x.message}render();return}
  else if(a==="swdel"){if(!isAdmin())return;var sty=b.dataset.t;if(sty==="pub"){o["pubs/"+id]=null;if(openP===id)openP=null}else if(sty==="mem"){if(!isAdmin())return;o["mem/"+id]=null}else if(sty==="item"){if(!D.items[id])return;o["items/"+id]=null}else if(sty==="can"){if(!isAdmin())return;o["cans/"+id]=null}else if(sty==="beer"){o["pubs/"+b.dataset.p+"/beers/"+id]=null}else if(sty==="hist"){var he2=D.hist[id];if(!he2||!(isAdmin()||he2.o===DEV))return;o["hist/"+id]=null}else if(sty==="ppl"){o["people/"+id]=null;o["orders/"+id]=null;if(open===id)open=null}else return}
@@ -2025,7 +2029,7 @@ document.addEventListener("change",function(e){
   else if(sl==="miss"){if(!D.mem[who()]){msg="name";render();return}o2["ed/"+t.dataset.e+"/miss/"+who()]=t.value||null}
   W(o2);return}
  if(t.dataset.f==="unlockpw"){if(!isAdmin()){render();return}var upv=t.value.trim();if(!upv){return}if(hpin(upv)!==D.meta.apin){umsg="Nesprávne heslo.";render();return}umsg="Odomknuté.";Object.keys(D.ed).forEach(function(e){if(D.ed[e].lock)o2["ed/"+e+"/lock"]=null});if((D.cm||{}).lock)o2["cm/lock"]=null;if(Object.keys(o2).length)W(o2);else render();return}
- if(t.dataset.f==="cmn"){if((D.cm||{}).lock){render();return}var nn0=parseInt(t.value,10);if(isNaN(nn0)||nn0<0)nn0=0;if(nn0>30)nn0=30;o2["cm/n"]=nn0;W(o2);return}
+ if(t.dataset.f==="cmn"){return}
  if(t.dataset.f==="ctip"){var ctr=cRater();if(!ctr||(D.cm||{}).lock){render();return}o2["ct/"+t.dataset.s+"/"+ctr]=t.value||null;if(!D.cp[ctr])o2["cp/"+ctr]=true;W(o2);return}
  if(t.dataset.f==="cansw"){if(!isAdmin()){render();return}o2["ca/"+t.dataset.s]=t.value||null;W(o2);return}
  if(t.dataset.f==="cname"||t.dataset.f==="cvol"||t.dataset.f==="cabv"){var cid=t.dataset.id,fv=t.value.trim();if(!D.cans[cid]){render();return}
