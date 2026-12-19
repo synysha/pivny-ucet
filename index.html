@@ -323,7 +323,7 @@ function exportAccJpg(){
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){navigator.share({files:[file],title:"Účet"}).then(function(){accMsg="Hotovo.";render()}).catch(function(e){if(e&&e.name==="AbortError"){accMsg="";render()}else dl()})}else dl()},"image/jpeg",0.92)}
 function grpView(){
  var ids=byT(D.people),all=ids.reduce(function(a,id){return a+total(id)},0);
- var h='<div class="card total"><span>Spolu na účte</span><b>'+eur(all)+'</b></div>'+placeField(false);
+ var h='<div class="card total"><span>Spolu na účte</span><b>'+eur(all)+'</b></div>';
  var used={};ids.forEach(function(id){used[norm(D.people[id].name)]=1});
  var avail=Object.keys(D.mem).filter(function(m){var nm=D.mem[m].name;return nm.charAt(0)!=="("&&!D.mem[m].hidden&&!D.mem[m].inactive&&!used[norm(nm)]}).sort(function(a,b){return D.mem[a].name.localeCompare(D.mem[b].name,"sk")});
  h+='<div class="add"><select id="np"><option value="">vyber člena</option>'+avail.map(function(m){return '<option value="'+m+'">'+esc(D.mem[m].name)+'</option>'}).join("")+'</select><button class="pri" data-a="addp">Pridať</button></div>'+(Object.keys(D.mem).length?'':'<div class="log">Najprv pridaj účastníkov v Nastaveniach, v časti Profil.</div>');
@@ -347,6 +347,7 @@ function grpView(){
   h+='</div></div></div>';
  });
  if(ids.length)h+='<h2>Odpočítať rovným dielom</h2><div class="add"><input id="sp" data-enter inputmode="decimal" placeholder="Suma v €" aria-label="Suma na odpočet"><button class="pri" data-a="split">Odpočítať</button></div><div class="log">Suma sa rozdelí medzi '+ids.length+' ľudí a odpočíta každému.</div>'+splitChips();
+ h+=placeField(false);
  h+=sumTable(ids.map(function(id){return D.orders[id]||{}}));
  var anyO=ids.some(function(id){return Object.keys(D.orders[id]||{}).length});
  if(ids.length)h+='<div class="row" style="margin-top:14px"><button class="pri" data-a="paidall"'+(anyO?'':' disabled')+'>'+(armed==="paidall"?"Naozaj? Všetko zaplatené":"Zaplatené")+'</button></div>';
