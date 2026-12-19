@@ -241,17 +241,22 @@ var SEED=[["Woodstock Bojnice","Bojnice",["Baník 12","Starigáň 10"]],["Slávi
 function seg(key,opts,cur){return '<div class="seg">'+opts.map(function(o){return '<button data-a="seg" data-k="'+key+'" data-v="'+o[0]+'" class="'+(o[0]===cur?'on':'')+'">'+o[1]+'</button>'}).join("")+'</div>'}
 function accView(){
  if(!(db&&room))return setupView();
- return '<div class="head"><div class="kick">Pivný účet</div><h1>Účet</h1><div class="chip" id="st"></div></div>'+seg("acsub",[["grp","Skupinový"],["ind","Individuálny"],["his","História"]],acsub)+(acsub==="ind"?indView():acsub==="his"?hisView():grpView());
+ return '<div class="head" style="padding-top:42px"><div class="kick">Pivný účet</div><h1>Účet</h1><div class="chip" id="st"></div></div>'+seg("acsub",[["grp","Skupinový"],["ind","Individuálny"],["his","História"]],acsub)+(acsub==="ind"?indView():acsub==="his"?hisView():grpView());
+}
+function accountPlace(ind){return (ind?(D.ind[DEV]||{}):D.meta).accountPlace||""}
+function placeField(ind){
+ return '<label class="add" style="align-items:center">Miesto<input id="accountPlace" maxlength="60" style="flex:1;min-width:0;font-size:16px" placeholder="Názov podniku" value="'+esc(accountPlace(ind))+'"></label>'
 }
 function indView(){
  var o=(D.ind[DEV]||{}).orders||{},ks=byT(o),t=ks.reduce(function(a,k){return a+op(o[k])},0),me=D.mem[DEV],cnt={};
- var h='<div class="card total"><span>'+(me?esc(me.name):"Môj účet")+'</span><b>'+eur(t)+'</b></div><div class="card"><div class="grid" style="margin-top:0">';
+ var h='<div class="card total"><span>'+(me?esc(me.name):"Môj účet")+'</span><b>'+eur(t)+'</b></div>'+placeField(true)+'<div class="card"><div class="grid" style="margin-top:0">';
  byT(D.items).concat(Object.keys(D.items)).filter(function(v,i,a){return a.indexOf(v)===i&&D.items[v]&&D.items[v].show!==false}).forEach(function(i){var it=D.items[i];h+=btnHtml("ibuy","",it,i)});
  h+='</div>';
  h+='<div class="log" style="margin:0 2px 6px">Ťuk pridá nápoj, dvojťuk jeden odpočíta.</div>';
  ks.forEach(function(k){var nn=on(o[k]);cnt[nn]=(cnt[nn]||0)+1});
  var kk=Object.keys(cnt);if(kk.length){h+='<div class="log">';kk.forEach(function(n){h+='<span>'+cnt[n]+'× '+esc(n)+'</span>'});h+='</div>'}
  h+='<div class="row"><button data-a="iundo"'+(ks.length?'':' disabled')+'>Zrušiť posledné</button><button data-a="ipaid"'+(ks.length?'':' disabled')+'>'+(armed==="ipaid"?"Naozaj vynulovať?":"Zaplatil")+'</button></div></div>';
+ h+='<div class="row"><button data-a="accjpg"'+(ks.length?'':' disabled')+'>Export účtu do JPG</button></div>'+(accMsg?'<div class="log">'+esc(accMsg)+'</div>':'');
  return h+'<div class="log">Tento účet vidíš len ty. Ostatným sa nezobrazuje.</div>'+sumTable([o]);
 }
 var accMsg="";
@@ -260,15 +265,31 @@ function accLines(ord){var rows={},keys=[],credit=0,cn=0;
  var o2=byT(D.items);keys.sort(function(a,b){var x=o2.indexOf(a),y=o2.indexOf(b);return (x<0?999:x)-(y<0?999:y)});
  var ls=keys.map(function(k){return rows[k]});if(cn)ls.push({n:"Odpočty",c:cn,s:credit});return ls}
 function exportAccJpg(){
- var ids=byT(D.people).filter(function(id){return Object.keys(D.orders[id]||{}).length});
+ var ind=acsub==="ind",place=accountPlace(ind),orders=ind?{[DEV]:(D.ind[DEV]||{}).orders||{}}:D.orders;
+ var ids=(ind?[DEV]:byT(D.people)).filter(function(id){return Object.keys(orders[id]||{}).length});
  if(!ids.length){accMsg="Účet je prázdny, nie je čo exportovať.";render();return}
- var FONT='"Inter","SF Pro Text",-apple-system,"Segoe UI",Roboto,sans-serif',W=1170,P=44,GAP=18,HH=190,FH=44,MAXH=2532;
- var people=ids.map(function(id){return{n:D.people[id].name,tot:total(id),ls:accLines(D.orders[id])}});
- var all=0;ids.forEach(function(id){all+=total(id)});
- var merged={};ids.forEach(function(id){Object.keys(D.orders[id]).forEach(function(k){merged[id+"_"+k]=D.orders[id][k]})});
+ var FONT='"Inter","SF Pro Text",-apple-system,"Segoe UI",Roboto,sans-serif',W=1170,P=60,GAP=18,topY=124,HH=topY+160,FH=44,MAXH=2532;
+ var people=ids.map(function(id){return{n:ind?((D.mem[DEV]||{}).name||"Môj účet"):D.people[id].name,tot:Object.values(orders[id]).reduce(function(a,x){return a+op(x)},0),ls:accLines(orders[id])}});
+ var all=0;people.forEach(function(person){all+=person.tot});
+ var merged={};ids.forEach(function(id){Object.keys(orders[id]).forEach(function(k){merged[id+"_"+k]=orders[id][k]})});
  var sl=accLines(merged),cnt=0;sl.forEach(function(l){if(l.n!=="Odpočty")cnt+=l.c});
  var sum={n:"Súhrn",tot:all,sum:true,ls:sl.concat([{n:"Spolu",c:cnt,s:all,bold:true}])};
  var cv=document.createElement("canvas");cv.width=W;cv.height=MAXH;var g=cv.getContext("2d");
+ var placeLines=[];
+ g.font="600 36px "+FONT;
+ if(place){
+  var line="";
+  Array.from(place).forEach(function(ch){
+   if(g.measureText(line+ch).width>W-2*P-390){
+    var split=line.lastIndexOf(" ");
+    if(split<1)split=line.length;
+    placeLines.push(line.slice(0,split));line=line.slice(split).trimStart()
+   }
+   line+=ch
+  });
+  placeLines.push(line);
+  HH+=44*(placeLines.length-1)
+ }
  function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
  function fit(t,w){if(g.measureText(t).width<=w)return t;while(t.length>1&&g.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"}
  function cwOf(cols){return (W-2*P-GAP*(cols-1))/cols}
@@ -284,10 +305,12 @@ function exportAccJpg(){
  var H=Math.max(best.total,900);cv.height=H;g=cv.getContext("2d");
  g.fillStyle="#0D0D0F";g.fillRect(0,0,W,H);
  var d=new Date(),ds=d.getDate()+". "+(d.getMonth()+1)+". "+d.getFullYear();
- g.textBaseline="alphabetic";g.textAlign="left";g.fillStyle="#fff";g.font="800 78px "+FONT;g.fillText("Účet",P,P+68);
- g.textAlign="right";g.fillStyle="#8E8E93";g.font="500 30px "+FONT;g.fillText(ds,W-P,P+22);
- g.fillStyle="#10B981";g.font="800 58px "+FONT;g.fillText(eur(all),W-P,P+80);
- g.fillStyle="#8E8E93";g.font="500 26px "+FONT;g.fillText(ids.length+" "+(ids.length===1?"osoba":ids.length<5?"osoby":"osôb")+" · "+cnt+" ks",W-P,P+118);
+ g.textBaseline="alphabetic";g.textAlign="left";g.fillStyle="#fff";g.font="800 78px "+FONT;g.fillText("Účet",P,topY+68);
+ g.textAlign="right";g.fillStyle="#8E8E93";g.font="500 30px "+FONT;g.fillText(ds,W-P,topY+22);
+ g.fillStyle="#10B981";g.font="800 58px "+FONT;g.fillText(eur(all),W-P,topY+80);
+ g.fillStyle="#8E8E93";g.font="500 26px "+FONT;g.fillText(ids.length+" "+(ids.length===1?"osoba":ids.length<5?"osoby":"osôb")+" · "+cnt+" ks",W-P,topY+118);
+ g.textAlign="left";g.fillStyle="#E4E4E7";g.font="600 36px "+FONT;
+ placeLines.forEach(function(line,i){g.fillText(line,P,topY+118+i*44)});
  best.pos.forEach(function(q){var x=q.x,y=HH+q.y,c=q.c;rr(x,y,q.w,q.h,22);g.fillStyle=c.sum?"#10231c":"#18181B";g.fill();g.lineWidth=2;g.strokeStyle=c.sum?"rgba(16,185,129,.55)":"rgba(255,255,255,.11)";g.stroke();
   var ix=x+q.pad+4,ex=x+q.w-q.pad-4,ty=y+q.pad+q.nf*1.3;
   g.textAlign="right";g.fillStyle="#10B981";g.font="800 "+q.nf+"px "+FONT;var tt=eur(c.tot);g.fillText(tt,ex,ty);var tw=g.measureText(tt).width;
@@ -300,7 +323,7 @@ function exportAccJpg(){
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){navigator.share({files:[file],title:"Účet"}).then(function(){accMsg="Hotovo.";render()}).catch(function(e){if(e&&e.name==="AbortError"){accMsg="";render()}else dl()})}else dl()},"image/jpeg",0.92)}
 function grpView(){
  var ids=byT(D.people),all=ids.reduce(function(a,id){return a+total(id)},0);
- var h='<div class="card total"><span>Spolu na účte</span><b>'+eur(all)+'</b></div>';
+ var h='<div class="card total"><span>Spolu na účte</span><b>'+eur(all)+'</b></div>'+placeField(false);
  var used={};ids.forEach(function(id){used[norm(D.people[id].name)]=1});
  var avail=Object.keys(D.mem).filter(function(m){var nm=D.mem[m].name;return nm.charAt(0)!=="("&&!D.mem[m].hidden&&!D.mem[m].inactive&&!used[norm(nm)]}).sort(function(a,b){return D.mem[a].name.localeCompare(D.mem[b].name,"sk")});
  h+='<div class="add"><select id="np"><option value="">vyber člena</option>'+avail.map(function(m){return '<option value="'+m+'">'+esc(D.mem[m].name)+'</option>'}).join("")+'</select><button class="pri" data-a="addp">Pridať</button></div>'+(Object.keys(D.mem).length?'':'<div class="log">Najprv pridaj účastníkov v Nastaveniach, v časti Profil.</div>');
@@ -578,6 +601,7 @@ function archObj(kind,ord,nm,pid){
  var lines={};keys.forEach(function(k,i){lines[i]={n:rows[k].n,c:rows[k].c,s:Math.round(rows[k].s*100)/100}});
  if(cc)lines[keys.length]={n:"Odpočty",c:cc,s:Math.round(credit*100)/100};
  var e={k:kind,nm:nm||"",t0:ord[ks[0]].t||Date.now(),t1:Date.now(),lines:lines,tot:Math.round(tot*100)/100};
+ if(accountPlace(kind==="i"))e.place=accountPlace(kind==="i");
  if(kind==="g")e.p=pid;else e.o=DEV;
  return e}
 function dkey(t){var d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
@@ -593,7 +617,7 @@ function hisView(){
   h+='<div class="p"><button class="ph" data-a="hday" data-id="'+dk+'" aria-expanded="'+op2+'"><span class="nm">'+dlab(D.hist[list[0]].t0)+'</span><span class="tot">'+eur(sum)+'</span></button>';
   if(op2){h+='<div class="pb">';
    list.forEach(function(k){var e=D.hist[k],ln=Object.keys(e.lines||{}).sort(function(a,b){return a-b}).map(function(i){return e.lines[i].c+"× "+esc(e.lines[i].n)}).join(" · ");
-    var inn='<div class="li hl"><div class="hn"><b>'+(hsub==="g"?esc(e.nm||"?"):"Môj účet")+'</b><small class="ar">'+ln+'</small></div><span class="tot2">'+eur(e.tot)+'</span></div>',can=isAdmin();h+='<div class="sw hs">'+(can?'<button class="swa" data-a="swdel" data-t="hist" data-id="'+k+'">Zmazať</button>':'')+'<div class="swr">'+inn+'</div></div>'});
+    var inn='<div class="li hl"><div class="hn"><b>'+(hsub==="g"?esc(e.nm||"?"):"Môj účet")+'</b><small class="ar">'+(e.place?esc(e.place)+' · ':'')+ln+'</small></div><span class="tot2">'+eur(e.tot)+'</span></div>',can=isAdmin();h+='<div class="sw hs">'+(can?'<button class="swa" data-a="swdel" data-t="hist" data-id="'+k+'">Zmazať</button>':'')+'<div class="swr">'+inn+'</div></div>'});
    h+='</div>'}
   h+='</div>'});
  return h}
@@ -1943,7 +1967,7 @@ document.addEventListener("click",function(e){
  else if(a==="tog"){open=open===id?null:id;armed=null;render();return}
  else if(a==="buy"){quickBuy("g",id,b.dataset.i);return}
  else if(a==="undo"){var ks=byT(D.orders[id]||{});if(!ks.length)return;o["orders/"+id+"/"+ks[ks.length-1]]=null;armed=null}
- else if(a==="paid"){if(armed==="paid"+id){var ar=archObj("g",D.orders[id]||{},(D.people[id]||{}).name,id);if(ar)o["hist/"+uid()]=ar;o["orders/"+id]=null;armed=null}else{armed="paid"+id;render();return}}
+ else if(a==="paid"){if(armed==="paid"+id){var ar=archObj("g",D.orders[id]||{},(D.people[id]||{}).name,id);if(ar)o["hist/"+uid()]=ar;o["orders/"+id]=null;if(!Object.keys(D.people).some(function(p){return p!==id&&Object.keys(D.orders[p]||{}).length}))o["meta/accountPlace"]=null;armed=null}else{armed="paid"+id;render();return}}
  else if(a==="delp"){if(armed==="del"+id){o["people/"+id]=null;o["orders/"+id]=null;open=null;armed=null}else{armed="del"+id;render();return}}
  else if(a==="split"){var sv=parseFloat(document.getElementById("sp").value.replace(",","."));var pk=byT(D.people);if(isNaN(sv)||sv<=0||!pk.length)return;var C=Math.round(sv*100),nB=Math.floor(C/pk.length),rem=C-nB*pk.length,sid=uid();pk.forEach(function(k,ix){var sh=(nB+(ix<rem?1:0))/100;o["orders/"+k+"/"+uid()]={name:"Odpočet "+eur(sh),price:-sh,t:now,sp:sid,sa:Math.round(sv*100)/100}});armed=null}
  else if(a==="ilock"){if(!isAdmin()||!D.items[b.dataset.i])return;o["items/"+b.dataset.i+"/lock"]=D.items[b.dataset.i].lock?null:true}
@@ -1968,10 +1992,10 @@ document.addEventListener("click",function(e){
  else if(a==="geoall"){geoAll();return}
  else if(a==="ibuy"){quickBuy("i","",b.dataset.i);return}
  else if(a==="iundo"){var ik=byT(((D.ind[DEV]||{}).orders)||{});if(!ik.length)return;o["ind/"+DEV+"/orders/"+ik[ik.length-1]]=null;armed=null}
- else if(a==="ipaid"){if(armed==="ipaid"){var ar2=archObj("i",(D.ind[DEV]||{}).orders||{});if(ar2)o["hist/"+uid()]=ar2;o["ind/"+DEV+"/orders"]=null;armed=null}else{armed="ipaid";render();return}}
+ else if(a==="ipaid"){if(armed==="ipaid"){var ar2=archObj("i",(D.ind[DEV]||{}).orders||{});if(ar2)o["hist/"+uid()]=ar2;o["ind/"+DEV+"/orders"]=null;o["ind/"+DEV+"/accountPlace"]=null;armed=null}else{armed="ipaid";render();return}}
  else if(a==="delh"){var he=D.hist[id];if(!he||!(isAdmin()||he.o===DEV))return;if(armed==="dh"+id){o["hist/"+id]=null;armed=null}else{armed="dh"+id;render();return}}
  else if(a==="delsp"){Object.keys(D.orders).forEach(function(pp){Object.keys(D.orders[pp]||{}).forEach(function(kk){if(D.orders[pp][kk].sp===id)o["orders/"+pp+"/"+kk]=null})})}
- else if(a==="paidall"){if(armed!=="paidall"){armed="paidall";render();return}var anyP=false;Object.keys(D.people).forEach(function(pp){var ar3=archObj("g",D.orders[pp]||{},D.people[pp].name,pp);if(ar3){anyP=true;o["hist/"+uid()]=ar3;o["orders/"+pp]=null}});armed=null;if(!anyP){render();return}}
+ else if(a==="paidall"){if(armed!=="paidall"){armed="paidall";render();return}var anyP=false;Object.keys(D.people).forEach(function(pp){var ar3=archObj("g",D.orders[pp]||{},D.people[pp].name,pp);if(ar3){anyP=true;o["hist/"+uid()]=ar3;o["orders/"+pp]=null}});armed=null;if(!anyP){render();return}o["meta/accountPlace"]=null}
  else if(a==="hday"){openH[id]=!openH[id];render();return}
  else if(a==="icopick"){pickIco=pickIco===b.dataset.i?null:b.dataset.i;render();return}
  else if(a==="icoset"){o["items/"+b.dataset.i+"/ic"]=b.dataset.k||null;pickIco=null}
@@ -2022,6 +2046,13 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("change",function(e){
  var t=e.target,sl=t.dataset.sel,o2={};
+ if(t.id==="accountPlace"){
+  o2[(acsub==="ind"?"ind/"+DEV:"meta")+"/accountPlace"]=t.value.trim()||null;
+  loc(o2);
+  // Keep the tapped button in the DOM while the input loses focus.
+  api("PATCH","",o2).catch(function(){online=false;status()});
+  return
+ }
  if((sl==="beer"||sl==="miss"||t.dataset.f==="en")&&D.ed[t.dataset.e]&&D.ed[t.dataset.e].lock){render();return}
  if(sl){
   if(sl==="crater"){crater=t.value;render();return}
