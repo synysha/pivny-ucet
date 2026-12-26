@@ -74,5 +74,34 @@ try{
  await assertFails(write(bob,app+"/private/p1/orders/o2",order));
  await assertFails(write(alice,app+"/private/p1/orders",null));
  await assertSucceeds(write(alice,app+"/private/p1/orders/o1",null));
- console.log("Auth and integrated app rules: all assertions passed.");
+ // Group roster / scoped orders and atomic recorded payments.
+ const shared=app+"/shared";
+ const person={name:"Test A",mid:"p1",t:1};
+ await assertSucceeds(write(alice,shared+"/people/p1",person));
+ await assertFails(write(bob,shared+"/people/p1",{...person,name:"Wrong"}));
+ await assertSucceeds(write(bob,shared+"/people/p2",{name:"Test B",mid:"p2",t:1}));
+ await assertSucceeds(write(alice,shared+"/orders/p1/g1",order));
+ await assertFails(write(bob,shared+"/orders/p1/g2",order));
+ await assertSucceeds(write(owner,shared+"/orders/p1/g2",order));
+ await assertSucceeds(read(bob,shared+"/orders/p1"));
+ await assertFails(write(alice,shared+"/orders/p1",null));
+ const receipt={k:"g",p:"p1",nm:"Test A",t0:1,t1:2,tot:2,lines:{0:{n:"Test",c:1,s:2}},orderIds:{g1:true}};
+ await assertFails(write(alice,shared+"/groupHistory/p1/g1",receipt)); // must delete source order in same atomic write
+ await assertFails(alice.ref(app).update({"shared/groupHistory/p1/g1":{...receipt,orderIds:{g1:true,g2:true}},"shared/orders/p1/g1":null})); // every listed source must be removed
+ await assertSucceeds(alice.ref(app).update({"shared/groupHistory/p1/g1":receipt,"shared/orders/p1/g1":null}));
+ await assertFails(alice.ref(app).update({"shared/groupHistory/p1/g1":receipt,"shared/orders/p1/g1":null}));
+ const remaining=await read(alice,shared+"/orders/p1/g2");
+ if(!remaining.exists())throw Error("Concurrent/unsettled order vanished");
+ await assertFails(write(alice,shared+"/groupHistory/p1/g1",null));
+ await assertFails(write(bob,shared+"/orders/p1/g2",null));
+ await assertSucceeds(write(alice,app+"/private/p1/orders/i1",order));
+ const individual={k:"i",o:"p1",nm:"",t0:1,t1:2,tot:2,lines:{0:{n:"Test",c:1,s:2}},orderIds:{i1:true}};
+ await assertFails(write(alice,app+"/private/p1/history/i1",individual));
+ await assertSucceeds(alice.ref(app).update({"private/p1/history/i1":individual,"private/p1/orders/i1":null}));
+ await assertFails(write(alice,app+"/private/p1/history/i1",null));
+ await assertFails(read(bob,app+"/private/p1/history"));
+ await assertFails(read(owner,app+"/private/p1/history"));
+ await assertFails(write(alice,shared+"/meta/accountPlace","Test"));
+ await assertSucceeds(write(owner,shared+"/meta/accountPlace","Test"));
+ console.log("Auth, group accounts, and atomic settlement rules: all assertions passed.");
 }finally{await env.cleanup()}
