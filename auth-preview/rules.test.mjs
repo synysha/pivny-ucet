@@ -50,5 +50,29 @@ try{
  await assertSucceeds(write(bob,room+"/ratings/demo/p2",5));
  await env.withSecurityRulesDisabled(async c=>c.database().ref(room+"/members/alice/active").set(false));
  await assertFails(write(alice,room+"/ratings/demo/p1",1));
- console.log("Auth rules: all assertions passed.");
+ await env.withSecurityRulesDisabled(async c=>{
+  await c.database().ref(room+"/members/alice/active").set(true);
+  await c.database().ref(room+"/app/shared").set({items:{i1:{name:"Test",price:2}},ed:{e1:{pubs:{pub1:{t:1}}}},cans:{c1:{name:"Can"}},cm:{n:1,slots:{s1:true}}});
+ });
+ const app=room+"/app",order={i:"i1",name:"Test",price:2,t:1};
+ await assertFails(read(dbAnon,app+"/shared"));
+ await assertFails(read(outsider,app+"/shared"));
+ await assertSucceeds(read(alice,app+"/shared"));
+ await assertFails(read(alice,app));
+ await assertSucceeds(write(alice,app+"/shared/rt/e1/pub1/pivo/p1",4));
+ await assertFails(write(alice,app+"/shared/rt/e1/pub1/pivo/p2",4));
+ await assertFails(write(alice,app+"/shared/rt/e1/pub1/invalid/p1",4));
+ await assertSucceeds(write(alice,app+"/shared/cv/s1/p1/chut",5));
+ await assertFails(write(alice,app+"/shared/cv/s2/p1/chut",5));
+ await assertFails(write(alice,app+"/shared/cm/lock",true));
+ await assertSucceeds(write(owner,app+"/shared/cm/lock",true));
+ await assertFails(write(alice,app+"/shared/cv/s1/p1/chut",2));
+ await assertSucceeds(write(alice,app+"/private/p1/orders/o1",order));
+ await assertFails(write(alice,app+"/private/p1/orders/o2",{...order,price:0}));
+ await assertFails(read(bob,app+"/private/p1"));
+ await assertFails(read(owner,app+"/private/p1"));
+ await assertFails(write(bob,app+"/private/p1/orders/o2",order));
+ await assertFails(write(alice,app+"/private/p1/orders",null));
+ await assertSucceeds(write(alice,app+"/private/p1/orders/o1",null));
+ console.log("Auth and integrated app rules: all assertions passed.");
 }finally{await env.cleanup()}
