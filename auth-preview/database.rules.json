@@ -1,0 +1,38 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "authPilot": {
+      "rooms": {
+        "$room": {
+          "members": {
+            "$uid": {
+              ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.uid === $uid"
+            }
+          },
+          "profiles": {
+            "$profile": {
+              ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile"
+            }
+          },
+          "settings": {
+            "ratingOpen": {
+              ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid",
+              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && newData.isBoolean()",
+              ".validate": "newData.isBoolean()"
+            }
+          },
+          "ratings": {
+            "demo": {
+              "$profile": {
+                ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile",
+                ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile && root.child('authPilot/rooms').child($room).child('settings/ratingOpen').val() === true && newData.exists() && newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)",
+                ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
