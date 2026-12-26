@@ -14,7 +14,11 @@ export function mapPatch(obj,session,shared){
   else if(a[0]==="cv"&&a.length===4&&a[2]===id&&["chut","dizajn"].includes(a[3]))target="shared/"+path;
   else if(a[0]==="ct"&&a.length===3&&a[2]===id)target="shared/"+path;
   else if(a[0]==="cp"&&a.length===2&&a[1]===id&&value===true)target="shared/"+path;
-  else if(a[0]==="ind"&&a[1]===id&&((a.length===4&&a[2]==="orders")||(a.length===3&&a[2]==="accountPlace")))target="private/"+id+"/"+a.slice(2).join("/");
+  else if(a[0]==="ind"&&a[1]===id&&((a.length===4&&(a[2]==="orders"||a[2]==="history"&&value!==null))||(a.length===3&&a[2]==="accountPlace")))target="private/"+id+"/"+a.slice(2).join("/");
+  else if(a[0]==="people"&&a.length===2&&(a[1]===id||admin)&&value!==null)target="shared/"+path;
+  else if(a[0]==="orders"&&a.length===3&&(a[1]===id||admin))target="shared/"+path;
+  else if(a[0]==="groupHistory"&&a.length===3&&(a[1]===id||admin)&&value!==null)target="shared/"+path;
+  else if(a[0]==="meta"&&a.length===2&&a[1]==="accountPlace"&&admin)target="shared/"+path;
   else if(admin&&((a[0]==="cm"&&a.length===2&&a[1]==="lock")||(a[0]==="ed"&&a.length===3&&a[2]==="lock"))&&typeof value==="boolean")target="shared/"+path;
   else if(admin&&a.length===1&&catalogs.has(a[0])&&!(shared?.[a[0]]&&Object.keys(shared[a[0]]).length))target="shared/"+path;
   if(!target)throw Error("Táto funkcia zatiaľ nie je povolená v testovacej verzii.");
