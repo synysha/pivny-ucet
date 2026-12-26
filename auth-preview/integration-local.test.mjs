@@ -13,4 +13,11 @@ assert.throws(()=>mapPatch({"items":{}},owner,{items:{i1:{}}}));
 assert.throws(()=>mapPatch({"ind/p1/orders":null},owner,{})); // no whole-account deletion
 assert.throws(()=>mapPatch({"meta/apin":"1234"},owner,{}));
 assert.throws(()=>mapPatch({"members/p1/role":"owner"},owner,{}));
-console.log("12 integrated path assertions passed.");
+assert.deepEqual(mapPatch({"people/p1":{name:"A"},"orders/p1/g1":null,"groupHistory/p1/g1":{k:"g"}},member,{}),{"shared/people/p1":{name:"A"},"shared/orders/p1/g1":null,"shared/groupHistory/p1/g1":{k:"g"}});
+assert.throws(()=>mapPatch({"orders/p2/o1":null},member,{}));
+assert.deepEqual(mapPatch({"orders/p2/o1":null},owner,{}),{"shared/orders/p2/o1":null});
+assert.throws(()=>mapPatch({"groupHistory/p1/g1":null},owner,{}));
+assert.throws(()=>mapPatch({"orders/p1":null},owner,{}));
+assert.deepEqual(mapPatch({"ind/p1/history/i1":{k:"i"}},member,{}),{"private/p1/history/i1":{k:"i"}});
+assert.throws(()=>mapPatch({"ind/p2/history/i1":{k:"i"}},owner,{}));
+console.log("19 integrated path assertions passed.");
