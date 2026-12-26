@@ -235,17 +235,88 @@ function eur(n){return n.toFixed(2).replace(".",",")+" €"}
 function uid(){return "x"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function byT(o){return Object.keys(o||{}).sort(function(a,b){return (o[a].t||0)-(o[b].t||0)})}
 function total(pid){var o=D.orders[pid]||{};return Object.keys(o).reduce(function(a,k){return a+op(o[k])},0)}
-function api(method,path,body){return fetch(db+"/rooms/"+room+path+".json",{method:method,body:body===undefined?undefined:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error("http");return r.json()})}
-function status(){var e=document.getElementById("st");if(!e)return;e.className="chip "+(online?"on":"off");e.textContent="Miestnosť "+room+(online?": pripojené":": bez spojenia")}
-function loc(obj){Object.keys(obj).forEach(function(p){var a=p.split("/"),o=D;for(var i=0;i<a.length-1;i++){o=o[a[i]]=o[a[i]]||{}}var l=a[a.length-1];if(obj[p]===null)delete o[l];else o[l]=obj[p]})}
-function W(obj){loc(obj);last="";try{render()}catch(e){}return api("PATCH","",obj).then(poll).catch(function(){online=false;status()})}
+// Offline queue is isolated by room and database. Writes are saved before UI updates.
+var syncState=null, syncWarning="";
+function copyJSON(v){return JSON.parse(JSON.stringify(v))}
+function roomKey(){return "tdb-offline-v1:"+encodeURIComponent(db)+":"+room}
+function readPath(root,path){var v=path.split("/").reduce(function(v,k){return v&&Object.prototype.hasOwnProperty.call(v,k)?v[k]:null},root);return v&&typeof v==="object"&&!Object.keys(v).length?null:v}
+function equalJSON(a,b){if(a===b)return true;if(!a||!b||typeof a!=="object"||typeof b!=="object")return false;var ak=Object.keys(a),bk=Object.keys(b);return ak.length===bk.length&&ak.every(function(k){return Object.prototype.hasOwnProperty.call(b,k)&&equalJSON(a[k],b[k])})}
+function applyPatch(root,obj){Object.keys(obj).forEach(function(p){var a=p.split("/"),o=root;for(var i=0;i<a.length-1;i++){if(!o[a[i]]||typeof o[a[i]]!=="object")o[a[i]]={};o=o[a[i]]}var l=a[a.length-1];if(obj[p]===null)delete o[l];else o[l]=copyJSON(obj[p]);for(var j=a.length-1;j>0;j--){var parent=root;for(var k=0;k<j-1;k++)parent=parent[a[k]];var child=parent[a[j-1]];if(child&&typeof child==="object"&&!Object.keys(child).length)delete parent[a[j-1]];else break}})}
+function normalRoom(d){var n=emptyD();Object.keys(n).forEach(function(k){n[k]=d&&d[k]||{}});return n}
+function viewState(c){var n=copyJSON(c.snapshot||{});c.queue.forEach(function(e){applyPatch(n,e.patch)});return normalRoom(n)}
+function saveState(c,snapshot,queue){try{localStorage.setItem(c.key,JSON.stringify({snapshot:snapshot,queue:queue}));return true}catch(e){syncWarning="Úložisko je plné alebo nedostupné";return false}}
+function restoreRoom(){
+ if(syncState&&syncState.release)syncState.release();online=false;last="";syncWarning="";syncState=null;D=emptyD();if(!db||!room)return;
+ var c={key:roomKey(),url:db+"/rooms/"+room+".json",snapshot:null,queue:[],running:false,conflict:false};
+ try{var saved=JSON.parse(localStorage.getItem(c.key)||"null");if(saved&&saved.snapshot&&Array.isArray(saved.queue)){c.snapshot=saved.snapshot;c.queue=saved.queue}}catch(e){syncWarning="Lokálne údaje sa nepodarilo načítať"}
+ syncState=c;D=viewState(c);
+ if(!navigator.locks){syncWarning="Prehliadač nepodporuje bezpečnú offline frontu";return}
+ navigator.locks.request(c.key,{ifAvailable:true},function(lock){
+  if(c!==syncState)return;
+  if(!lock){syncWarning="Miestnosť je otvorená v inej karte";status();return}
+  // Reload after taking the lock to avoid reading the previous tab's stale queue.
+  try{var fresh=JSON.parse(localStorage.getItem(c.key)||"null");if(fresh&&fresh.snapshot&&Array.isArray(fresh.queue)){c.snapshot=fresh.snapshot;c.queue=fresh.queue;D=viewState(c)}}catch(e){syncWarning="Lokálne údaje sa nepodarilo načítať";status();return}
+  c.locked=true;render();poll();return new Promise(function(resolve){c.release=resolve})
+ }).catch(function(){if(c===syncState){syncWarning="Offline úložisko sa nepodarilo uzamknúť";status()}});
+}
+function exportPending(){var c=syncState;if(!c||!c.queue.length)return;var url=URL.createObjectURL(new Blob([JSON.stringify({room:room,queue:c.queue},null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="tourdebeer-neodoslane-"+room+".json";a.click();setTimeout(function(){URL.revokeObjectURL(url)},1000)}
+function status(){var e=document.getElementById("st");if(!e)return;var c=syncState,n=c?c.queue.length:0;e.className="chip "+(online&&!n&&!syncWarning?"on":"off");e.textContent="Miestnosť "+room+(syncWarning?": "+syncWarning:n?": "+(online?"synchronizácia":"offline")+" · "+n+" neodoslaných":online?": pripojené":c&&c.snapshot?": offline":": bez spojenia – najprv pripoj internet");if(c&&c.conflict){var b=document.createElement("button");b.type="button";b.textContent="Export neodoslaných";b.style.marginLeft="8px";b.onclick=exportPending;e.appendChild(b)}}
+function offlineSafe(p){var a=p.split("/");return (a[0]==="orders"&&a.length===3)||(a[0]==="ind"&&a.length===4&&a[2]==="orders")||(a[0]==="rt"&&a.length===5)||(a[0]==="cv"&&a.length===4)||(a[0]==="cp"&&a.length===2)||(a[0]==="ind"&&a.length===3&&a[2]==="accountPlace")||p==="meta/accountPlace"}
+function stage(obj,repaint,defer){
+ var c=syncState,keys=Object.keys(obj);if(!keys.length)return true;
+ if(!c||!c.locked||!c.snapshot||c.conflict||(!online&&!keys.every(offlineSafe))){alert(c&&c.conflict?"Synchronizácia je pozastavená – údaje zostali v zariadení.":!c||!c.snapshot?"Najprv pripoj aplikáciu k internetu.":"Táto zmena vyžaduje internet.");if(repaint)render();return false}
+ var before={},guards={};
+ keys.forEach(function(p){before[p]=copyJSON(readPath(D,p));var a=p.split("/");
+  if(a[0]==="orders"&&a.length===3){guards["people/"+a[1]]=readPath(D,"people/"+a[1]);guards["orders/"+a[1]]=readPath(D,"orders/"+a[1]);guards.hist=readPath(D,"hist");}
+  if(a[0]==="ind"&&a[2]==="orders"&&a.length===4){guards["ind/"+a[1]+"/orders"]=readPath(D,"ind/"+a[1]+"/orders");guards.hist=readPath(D,"hist");}
+  if(a[0]==="rt"&&a.length===5){guards["ed/"+a[1]+"/lock"]=readPath(D,"ed/"+a[1]+"/lock");guards["ed/"+a[1]+"/pubs/"+a[2]]=readPath(D,"ed/"+a[1]+"/pubs/"+a[2]);}
+  if(a[0]==="cv"&&a.length===4){guards["cm/lock"]=readPath(D,"cm/lock");guards["cans/"+a[1]]=readPath(D,"cans/"+a[1]);}
+ });
+ var entry={patch:copyJSON(obj),before:before,guards:copyJSON(guards)},next=c.queue.concat([entry]);
+ if(!saveState(c,c.snapshot,next)){status();alert("Zmena sa neuložila. Uvoľni miesto v zariadení a skús znova.");return false}
+ c.queue=next;D=viewState(c);last="";if(repaint)try{render()}catch(e){}status();if(!defer)poll();return true
+}
+function W(obj){return Promise.resolve(stage(obj,true,false))}
+async function syncFetch(c,method,body,etag){var h={};if(method==="GET")h["X-Firebase-ETag"]="true";else{h["Content-Type"]="application/json";h["if-match"]=etag}
+ var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort()},12000);
+ try{var r=await fetch(c.url,{method:method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",signal:ctrl.signal});if(r.status===412)return {retry:true};if(!r.ok)throw Error("HTTP "+r.status);return {data:(await r.json())||{},etag:r.headers.get("ETag")}}finally{clearTimeout(timer)}
+}
+function replayResult(remote,entry){
+ var keys=Object.keys(entry.patch),done=keys.every(function(p){return equalJSON(readPath(remote,p),entry.patch[p])});
+ if(done)return "done";
+ if(!Object.keys(entry.guards).every(function(p){return equalJSON(readPath(remote,p),entry.guards[p])}))return "conflict";
+ return keys.every(function(p){return equalJSON(readPath(remote,p),entry.before[p])||equalJSON(readPath(remote,p),entry.patch[p])})?"apply":"conflict"
+}
 function busy(){var a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="SELECT")}
 var seeded15=false;
-function poll(){
- if(!db||!room)return Promise.resolve();
- return api("GET","").then(function(d){
-  online=true;d=d||{};
-  var n={items:d.items||{},people:d.people||{},orders:d.orders||{},pubs:d.pubs||{},mem:d.mem||{},ed:d.ed||{},rt:d.rt||{},meta:d.meta||{},ind:d.ind||{},hist:d.hist||{},cans:d.cans||{},cr:d.cr||{},cs:d.cs||{},cp:d.cp||{},cv:d.cv||{},cm:d.cm||{},ct:d.ct||{},ca:d.ca||{}},j=JSON.stringify(n);
+async function poll(){
+ var c=syncState;if(!c||!c.locked||c.running||!db||!room||tapT)return;
+ c.running=true;
+ try{
+  var r=await syncFetch(c,"GET");if(c!==syncState)return;
+  online=true;syncWarning="";
+  while(c.queue.length&&!tapT){
+   var entry=c.queue[0],result=replayResult(r.data,entry);
+   if(result==="conflict"){c.conflict=true;syncWarning="Konflikt · "+c.queue.length+" neodoslaných";status();return}
+   if(result==="apply"){
+    if(!r.etag)throw Error("ETag unavailable");
+    var updated=copyJSON(r.data);applyPatch(updated,entry.patch);
+    var sent=await syncFetch(c,"PUT",updated,r.etag);
+    if(c!==syncState)return;
+    if(sent.retry){status();return}
+    r=sent;
+   }
+   var rest=c.queue.slice(1);
+   if(!saveState(c,r.data,rest)){status();return}
+   c.snapshot=r.data;c.queue=rest;
+   if(c.queue.length)r=await syncFetch(c,"GET");
+   if(c!==syncState)return;
+  }
+  if(!saveState(c,r.data,c.queue)){status();return}
+  c.snapshot=r.data;c.conflict=false;
+  var n=viewState(c),j=JSON.stringify(n),changed=j!==last;D=n;last=j;
+  if(changed&&!busy())render();status();
+  if(c.queue.length||tapT)return;
   if(!Object.keys(n.items).length&&!seeded){seeded=true;W({items:DEF});return}
   if(!n.meta.seed1&&!seeded2){seeded2=true;W(seedObj(n.pubs));return}
   if(n.meta.seed1&&!n.meta.fix2&&!seeded4){seeded4=true;W(fixObj(n));return}
@@ -261,9 +332,8 @@ function poll(){
   if(n.meta.seed1&&n.meta.fix11&&!n.meta.fix12&&!seeded14){seeded14=true;W(fix12Obj(n));return}
   if(n.meta.seed1&&n.meta.fix12&&!n.meta.fix13&&!seeded15){seeded15=true;W(fix13Obj(n));return}
   if(n.meta.seed1&&!seeded3&&Object.keys(n.pubs).length&&HIST.some(function(H){return !n.meta[H.flag]})){seeded3=true;W(histObj(n));return}
-  if(j!==last){last=j;D=n;if(!busy())render()}
-  status();
- }).catch(function(){online=false;status()});
+
+ }catch(e){if(c===syncState){online=false;status()}}finally{c.running=false}
 }
 var SEED=[["Woodstock Bojnice","Bojnice",["Baník 12","Starigáň 10"]],["Slávia","Bojnice",["Bažant 12","Plzeň 12"]],["Panský pivovar","Bojnice",["Prepelica 12","Sokol 11","Výr 10"]],["Kofíčko","Bojnice",["Rohozec 11"]],["Kozlovna","Bojnická cesta",["Plzeň 12","Kozel tank 11"]],["Top Café","Bojnická cesta",["Plzeň"]],["Trezor","Bojnická cesta",["Radegast","Plzeň 12"]],["Septima","Bojnická cesta",["Svijany"]],["Pod Orechom","Bojnická cesta",["Plzeň 12","Budvar 11","Starigáň 10"]],["Woodstock PD","Mesto",["Radegast 12","Martins 11","Cierna hora 10","Chotebor 10"]],["Best Pub","Necpaly",["Corgoň tank","Radegast"]],["U Lacku","Necpaly",["Radegast 12","Plzeň 12"]],["Piano","Sever",["Plzeň","Šariš Unikát 11"]],["Prievidzká piváreň","Sever",["Radegast tank","Plzeň","Kozel","Šariš Unikát 11"]],["Camelot","Sídlisko",["Galgenberg 12","Galgenberg 10"]],["Kaleráb 2.0","Sídlisko",["Primátor 11","Tchyne"]],["Sedma","Sídlisko",["Radegast 12"]],["Miki bar","Zábník",["Plzeň tank 12"]],["Central pub","Zábník",["Bradáč 12","Bažant 12","Krušovice 10"]],["Golem pub","Zábník",["Plzeň 12","Radegast 12","Ratar 11","Radegast 10"]],["Edgars","Zapotoky",["Bradáč"]],["Paputchka","Zapotoky",["Budvar 12"]],["Killer pub","Zapotoky",["Holba 11"]],["Osma","Zapotoky",["Radegast 12","Sariš"]],["Q Pub","Zapotoky",["Radegast 12"]],["Papuča","Zapotoky",["Sariš","Kozel"]],["Tehelna","Zapotoky",["Bažant 12","Radegast 12","Plzeň 12","Saris unikát 11"]],["Valhala","Zapotoky",["Svijany 12","Budvar 11"]],["Tramtária","Zapotoky",["Svijany Rytir 12","Svijany Maz 11"]],["Barack","Zapotoky",["Urpiner 12","Urpiner 10"]],["U Kmotra","Zapotoky",["Radegast 12","Martins 12","Svijany 11"]]];
 function seg(key,opts,cur){return '<div class="seg">'+opts.map(function(o){return '<button data-a="seg" data-k="'+key+'" data-v="'+o[0]+'" class="'+(o[0]===cur?'on':'')+'">'+o[1]+'</button>'}).join("")+'</div>'}
@@ -584,7 +654,7 @@ function exportMapJpg(){
 }
 function isLiq(it){return it.liq!=null?!!it.liq:(it.type==="l"||/\d\s*cl\b/i.test(it.name||""))}
 var tapT=null,tapKey="",tapAt=0,tapOid="",tapObj=null;
-function flushTap(){if(tapT){clearTimeout(tapT);tapT=null;var o=tapObj;tapObj=null;api("PATCH","",o).then(poll).catch(function(){online=false;status()})}}
+function flushTap(){if(tapT){clearTimeout(tapT);tapT=null;tapObj=null;poll()}}
 function orderHaptic(){try{if(typeof navigator.vibrate==="function")navigator.vibrate(15)}catch(e){}}
 function orderFeedback(kind,pid,itemId){var buttons=app.querySelectorAll(".grid button[data-i]");Array.prototype.forEach.call(buttons,function(b){if(b.dataset.i===itemId&&(kind==="i"?b.dataset.a==="ibuy":b.dataset.a==="buy"&&b.dataset.id===pid))b.classList.add("order-feedback")})}
 function quickBuy(kind,pid,itemId){
@@ -596,9 +666,9 @@ function quickBuy(kind,pid,itemId){
   tapKey="";W(o);return}
  flushTap();
  var oid=uid(),add={};add[base+oid]={i:itemId,name:it.name,price:it.price,t:now};
- loc(add);last="";render();orderFeedback(kind,pid,itemId);orderHaptic();
+ if(!stage(add,true,true))return;orderFeedback(kind,pid,itemId);orderHaptic();
  tapKey=key;tapAt=now;tapOid=oid;tapObj=add;
- tapT=setTimeout(function(){tapT=null;var o2=tapObj;tapObj=null;if(o2)api("PATCH","",o2).then(poll).catch(function(){online=false;status()})},320);
+ tapT=setTimeout(function(){tapT=null;tapObj=null;poll()},320);
 }
 function op(x){return x.i&&D.items[x.i]?D.items[x.i].price:x.price}
 function on(x){return x.i&&D.items[x.i]?D.items[x.i].name:x.name}
@@ -749,7 +819,7 @@ function avgs(a){return a.length?a.reduce(function(x,y){return x+y},0)/a.length:
 function f1(n){return n.toFixed(1).replace(".",",")}
 function who(){return DEV}
 function hpin(x){var h=5381;x=String(x)+"tdb";for(var i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return String(h)}
-function isAdmin(){return !!D.meta.apin&&LS.g("adm")===D.meta.apin}
+function isAdmin(){return online&&!!D.meta.apin&&LS.g("adm")===D.meta.apin}
 function nextNo(){var m=0;Object.keys(D.ed).forEach(function(k){m=Math.max(m,parseInt(D.ed[k].no)||0)});return m+1}
 function fix4Obj(n){var o={"meta/fix4":true};HIST.forEach(function(H){var E=n.ed[H.id];if(E&&!E.no&&H.no)o["ed/"+H.id+"/no"]=H.no});Object.keys(n.ed).forEach(function(e){if(n.ed[e].lock==null)o["ed/"+e+"/lock"]=true});return o}
 var umsg="";
@@ -1971,7 +2041,7 @@ document.addEventListener("contextmenu",function(e){if(DR&&DR.on)e.preventDefaul
 var PH={},phMsg="",phBig=false;
 function phUrl(e){return db+"/photos/"+room+"/"+e+".json"}
 function phLoad(){if(tab!=="tdb"||(tsub!=="rate"&&tsub!=="cans"))return;var e=tsub==="cans"?"cans":curE(),E=e==="cans"?D.cm:D.ed[e];if(!E||!E.ph)return;var c=PH[e];if(c==="l"||c===null||(c&&c.t===E.ph))return;PH[e]="l";fetch(phUrl(e)).then(function(r){return r.json()}).then(function(v){PH[e]=v&&v.d?v:null;if(!busy())render()}).catch(function(){PH[e]=null;if(!busy())render()})}
-function phUpload(inp){var e=inp.dataset.e,f=inp.files&&inp.files[0];inp.value="";if(!f||!(e==="cans"?D.cm:D.ed[e]))return;
+function phUpload(inp){var e=inp.dataset.e,f=inp.files&&inp.files[0];inp.value="";if(!f||!(e==="cans"?D.cm:D.ed[e]))return;if(!online){alert("Fotky vyžadujú internet.");return;}
  phMsg="Nahrávam fotku…";render();var url=URL.createObjectURL(f),im=new Image();
  im.onload=function(){var M=1280,sc=Math.min(1,M/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);var d=cv.toDataURL("image/jpeg",.8),t=Date.now();
   fetch(phUrl(e),{method:"PUT",body:JSON.stringify({d:d,t:t})}).then(function(r){if(!r.ok)throw new Error(r.status);PH[e]={d:d,t:t};phMsg="";var o={};o[(e==="cans"?"cm/ph":"ed/"+e+"/ph")]=t;W(o)}).catch(function(x){phMsg="Fotku sa nepodarilo uložiť ("+x.message+"). Skontroluj pravidlá databázy.";render()})};
@@ -2006,8 +2076,8 @@ document.addEventListener("click",function(e){
  if(a==="seg"){if(b.dataset.k==="tsub")tsub=b.dataset.v;else if(b.dataset.k==="acsub"){acsub=b.dataset.v;LS.s("acsub",acsub)}else if(b.dataset.k==="hsub")hsub=b.dataset.v;else if(b.dataset.k==="csub")csub=b.dataset.v;else ssub=b.dataset.v;armed=null;render();return}
  if(a==="conn"){var di=document.getElementById("dbi"),u=di?di.value.trim().replace(/\/+$/,""):db,r=clean(document.getElementById("roi").value);
   if(u.indexOf("https://")!==0||!r){msg="Zadaj kód miestnosti (a adresu databázy, ak chýba).";render();return}
-  db=u;room=r;msg="";LS.s("db",db);LS.s("room",room);D=emptyD();last="";seeded=false;render();poll();return}
- if(a==="leave"){LS.s("room","");room="";try{history.replaceState(null,"",location.pathname)}catch(x){}D=emptyD();render();return}
+  if(syncState&&syncState.queue.length){alert("Najprv synchronizuj neodoslané zmeny.");return}db=u;room=r;msg="";LS.s("db",db);LS.s("room",room);restoreRoom();seeded=false;render();poll();return}
+ if(a==="leave"){if(syncState&&syncState.queue.length){alert("Najprv synchronizuj neodoslané zmeny.");return}LS.s("room","");room="";try{history.replaceState(null,"",location.pathname)}catch(x){}restoreRoom();render();return}
  if(a==="share"){var link=roomLink();
   if(navigator.share){navigator.share({title:"TourDeBeer",url:link}).catch(function(){})}
   else{try{navigator.clipboard.writeText(link);msg="copied";render();setTimeout(function(){msg="";render()},2000)}catch(x){}}return}
@@ -2060,7 +2130,7 @@ document.addEventListener("click",function(e){
  else if(a==="votecfm"){if(!isAdmin())return;var vt=D.ed[b.dataset.e];if(!vt)return;var VV={};Object.keys(vt.vote||{}).forEach(function(m){if(!D.mem[m])return;Object.keys(vt.vote[m]||{}).forEach(function(p){if(D.pubs[p]&&!D.pubs[p].closed)VV[p]=(VV[p]||0)+1})});if(!Object.keys(VV).length)return;if(armed!=="vc"+b.dataset.e){armed="vc"+b.dataset.e;render();return}armed=null;var left=(vt.n||12)-Object.keys(vt.pubs||{}).length,tp=Object.keys(VV).filter(function(p){return !(vt.pubs||{})[p]}).sort(function(x,y){return VV[y]-VV[x]||D.pubs[x].name.localeCompare(D.pubs[y].name,"sk")}).slice(0,Math.max(0,left));tp.forEach(function(p,ix){var bb=D.pubs[p].beers?Object.keys(D.pubs[p].beers).filter(function(q){return !D.pubs[p].beers[q].off}):[];o["ed/"+b.dataset.e+"/pubs/"+p]={t:now+ix,beer:bb.length===1?D.pubs[p].beers[bb[0]].name:""}});o["ed/"+b.dataset.e+"/vo"]=null;pagerIdx=0}
  else if(a==="phpick"){var fi=document.getElementById("phf");if(fi)fi.click();return}
  else if(a==="phbig"){phBig=!phBig;render();return}
- else if(a==="phdel"){if(!isAdmin())return;var phe=b.dataset.e;if(armed!=="phd"+phe){armed="phd"+phe;render();return}armed=null;fetch(phUrl(phe),{method:"DELETE"}).catch(function(){});delete PH[phe];o[(phe==="cans"?"cm/ph":"ed/"+phe+"/ph")]=null}
+ else if(a==="phdel"){if(!online){alert("Fotky vyžadujú internet.");return}if(!isAdmin())return;var phe=b.dataset.e;if(armed!=="phd"+phe){armed="phd"+phe;render();return}armed=null;fetch(phUrl(phe),{method:"DELETE"}).catch(function(){});delete PH[phe];o[(phe==="cans"?"cm/ph":"ed/"+phe+"/ph")]=null}
  else if(a==="canadd"){var cq=((document.getElementById("canq")||{}).value||"").trim();if(!cq)return;var nq=norm(cq),dbr=CANDB.filter(function(r){return norm(r[0])===nq})[0];if(Object.keys(D.cans).some(function(i){return norm(D.cans[i].name)===nq}))return;o["cans/"+uid()]=canFrom(dbr||[cq],now)}
  else if(a==="canall"){var hv={};Object.keys(D.cans).forEach(function(i){hv[norm(D.cans[i].name)]=1});CANDB.filter(function(r){return !hv[norm(r[0])]}).forEach(function(r,ix){o["cans/"+uid()]=canFrom(r,now+ix)})}
  else if(a==="candel"){if(!isAdmin())return;if(armed!=="cd"+id){armed="cd"+id;render();return}armed=null;o["cans/"+id]=null}
@@ -2097,9 +2167,8 @@ document.addEventListener("change",function(e){
  var t=e.target,sl=t.dataset.sel,o2={};
  if(t.id==="accountPlace"){
   o2[(acsub==="ind"?"ind/"+DEV:"meta")+"/accountPlace"]=t.value.trim()||null;
-  loc(o2);
   // Keep the tapped button in the DOM while the input loses focus.
-  api("PATCH","",o2).catch(function(){online=false;status()});
+  stage(o2,false,false);
   return
  }
  if((sl==="beer"||sl==="miss"||t.dataset.f==="en")&&D.ed[t.dataset.e]&&D.ed[t.dataset.e].lock){render();return}
@@ -2137,7 +2206,11 @@ document.addEventListener("change",function(e){
  W(o);
 });
 document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.hasAttribute&&e.target.hasAttribute("data-enter")){var r=e.target.closest(".add")||e.target.closest(".card"),b=r&&r.querySelector("button.pri");if(b)b.click()}});
-render();poll();setInterval(poll,3000);
+restoreRoom();render();poll();setInterval(poll,3000);
+window.addEventListener("online",poll);window.addEventListener("offline",function(){online=false;status()});
+document.addEventListener("visibilitychange",function(){if(!document.hidden)poll()});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(function(){});
+
 })();
 </script>
 </body>
