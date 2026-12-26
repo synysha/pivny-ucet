@@ -389,7 +389,8 @@ function buildPicker(el){
  if(P.lat!=null)put({lat:P.lat,lng:P.lng});
  m.on("click",function(e){put(e.latlng)});pickInst=m;
 }
-function pgInd(){var n=document.getElementById("pgn");if(n){var tx=document.getElementById("pgtx");if(n.tagName==="INPUT")n.value=pagerIdx+1;else n.textContent=pagerIdx+1;if(tx)tx.textContent=" / "+pagerNames.length+" · "+pagerNames[pagerIdx];return}var el=document.getElementById("pgind");if(el)el.textContent=(pagerIdx+1)+" / "+pagerNames.length+" · "+pagerNames[pagerIdx]}
+function canPagerLabel(){return "Plechovka "+(pagerIdx+1)+"/"+pagerNames.length}
+function pgInd(){var n=document.getElementById("pgn");if(n){var tx=document.getElementById("pgtx");if(n.tagName==="INPUT")n.value=pagerIdx+1;else n.textContent=pagerIdx+1;if(tx)tx.textContent=" / "+pagerNames.length+" · "+pagerNames[pagerIdx];return}var el=document.getElementById("pgind");if(el)el.textContent=el.hasAttribute("data-can-pager")?canPagerLabel():(pagerIdx+1)+" / "+pagerNames.length+" · "+pagerNames[pagerIdx]}
 function pgGo(i){var pg=document.getElementById("pager");if(!pg)return;i=Math.max(0,Math.min(i,pagerNames.length-1));pagerIdx=i;pgInd();pg.scrollTo({left:i*(pg.clientWidth+12),behavior:"smooth"})}
 function afterRender(){
  try{phLoad()}catch(x){}
@@ -846,7 +847,7 @@ function cansRate(I){
  if(!n)return h+'<div class="card empty">Zadaj počet plechoviek, ktoré budete hodnotiť.</div>';
  var names=[];for(var k=1;k<=n;k++)names.push("Plechovka "+k);
  if(pagerNames.join("|")!==names.join("|"))pagerIdx=0;pagerNames=names;pagerIdx=Math.max(0,Math.min(pagerIdx,n-1));
- h+='<div class="pgr"><button data-a="pgprev" aria-label="Predošlá plechovka">‹</button><span id="pgind">'+(pagerIdx+1)+' / '+n+' · '+pagerNames[pagerIdx]+'</span><button data-a="pgnext" aria-label="Ďalšia plechovka">›</button></div><div id="pager" class="pager">';
+ h+='<div class="pgr"><button data-a="pgprev" aria-label="Predošlá plechovka">‹</button><span id="pgind" data-can-pager>'+canPagerLabel()+'</span><button data-a="pgnext" aria-label="Ďalšia plechovka">›</button></div><div id="pager" class="pager">';
  for(var q=1;q<=n;q++)h+=slotCard(q,rt,I);
  h+='</div>';
  if(I.adm&&!lk)h+='<div class="row"><button data-a="cmlock">🔒 Zamknúť</button>'+(cm.ok?'<button data-a="cmedit">Zmeniť počet</button>':'')+'</div>';
@@ -921,8 +922,8 @@ function tdbView(){
  return h;
 }
 function profView(){
- var adm=isAdmin(),me=D.mem[DEV],ms=Object.keys(D.mem).filter(function(k){return !D.mem[k].hidden}).sort(function(a,b){return (D.mem[a].inactive?1:0)-(D.mem[b].inactive?1:0)||(D.mem[a].t||0)-(D.mem[b].t||0)});
- var h='<div class="card"><div class="ct">Môj profil</div><div class="add"><input id="mn" data-enter placeholder="Tvoje meno" maxlength="30" data-orig="'+esc(me?me.name:"")+'" value="'+esc(me?me.name:"")+'"><button class="pri" data-a="savename"'+(me?' style="display:none"':'')+'>Uložiť</button></div><div class="log">Meno uvidia ostatní pri hodnoteniach.</div><div class="log" style="margin:12px 0 6px">alebo vyber svoje meno zo zoznamu</div><div class="cme"><select id="mnsel" aria-label="Vyber svoje meno"><option value="">vyber meno zo zoznamu</option>'+ms.filter(function(m){return !D.mem[m].inactive}).sort(function(a,b){return D.mem[a].name.localeCompare(D.mem[b].name,"sk")}).map(function(m){return '<option value="'+m+'"'+(m===DEV?' selected':'')+'>'+esc(D.mem[m].name)+'</option>'}).join("")+'</select><button class="pri" data-a="claimsel">Potvrdiť</button></div></div>';
+ var adm=isAdmin(),ms=Object.keys(D.mem).filter(function(k){return !D.mem[k].hidden}).sort(function(a,b){return (D.mem[a].inactive?1:0)-(D.mem[b].inactive?1:0)||(D.mem[a].t||0)-(D.mem[b].t||0)});
+ var h='<div class="card"><div class="ct">Môj profil</div><div class="cme"><select id="mnsel" aria-label="Vyber svoje meno"><option value="">vyber meno zo zoznamu</option>'+ms.filter(function(m){return !D.mem[m].inactive}).sort(function(a,b){return D.mem[a].name.localeCompare(D.mem[b].name,"sk")}).map(function(m){return '<option value="'+m+'"'+(m===DEV?' selected':'')+'>'+esc(D.mem[m].name)+'</option>'}).join("")+'</select><button class="pri" data-a="claimsel">Potvrdiť</button></div><div class="log">Meno uvidia ostatní pri hodnoteniach.</div></div>';
  h+=adminCard();
  h+='<div class="card"><div class="ct">Účastníci<span>'+ms.length+'</span></div>'+'<div class="log">Podrž meno a potiahni hore alebo dole = poradie. Dvakrát ťukni na meno = to som ja.'+(adm?' Zaškrtnuté políčko = už sa nezúčastňuje. Riadok potiahnutý doľava zmažeš.':'')+'</div>';
  ms.forEach(function(m){var inn='<div class="li mrow" data-m="'+m+'"><input data-f="mname" data-m="'+m+'" value="'+esc(D.mem[m].name)+'" aria-label="Meno" class="fitw'+(D.mem[m].inactive?' dim':'')+'" style="'+fw(D.mem[m].name)+'">'+(adm?'<label class="ishl"><input type="checkbox" class="mchk" data-f="minactive" data-m="'+m+'"'+(D.mem[m].inactive?' checked':'')+' aria-label="Už sa nezúčastňuje" title="Už sa nezúčastňuje"></label>':'')+'</div>';h+='<div class="sw" data-dg="mem" data-did="'+m+'">'+(adm?'<button class="swa" data-a="swdel" data-t="mem" data-id="'+m+'">Zmazať</button>':'')+'<div class="swr">'+inn+'</div></div>'});
