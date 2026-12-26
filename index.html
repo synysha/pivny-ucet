@@ -174,6 +174,34 @@ input.fitw{flex:0 1 auto;min-width:4ch;max-width:calc(100% - 60px)}
 .cbox .oth{background:none;border:0;padding:2px 4px 8px;margin:0}
 .mrow>input.fitw:first-child,.swr>.li>input.fitw{flex:0 1 auto}
 .rt .pri{margin-left:8px;padding:10px 18px;flex:0 0 auto}
+/* Jednotné ovládanie a stav hodnotenia */
+h1{font-size:26px;line-height:1.15;font-weight:700}
+h2{font-size:13px;letter-spacing:.08em;font-weight:600}
+.ct,.nm{font-size:17px;font-weight:700;line-height:1.3}
+.add>button,.row>button,.cme>button,.seg>button,.grid>button,.meter>button,.pgr>button,.rt>button:not(.sm){min-height:44px}
+.add>button,.row>button,.cme>button,.grid>button{font-size:15px}
+.add>input,.add>select,.cme>select{min-height:44px}
+.seg>button{min-width:0;font-size:clamp(12px,3.55vw,14px)}
+.meter>button{font-size:15px;border-radius:10px}
+.pgr>button{width:44px;min-width:44px;padding:0;display:grid;place-items:center}
+button.action-icon{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.row>button[data-a=undo],.row>button[data-a=iundo]{flex:0 0 44px;padding:0}
+.action-icon svg{width:19px;height:19px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rate-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 2px 8px;font-size:13px;color:var(--mute)}
+.rate-summary b{color:var(--ink);font-weight:600}
+.rate-nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:0 0 12px}
+.rate-nav button{min-height:44px;padding:4px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:3px}
+.rate-nav .rated{color:#65dfb0;background:rgba(16,185,129,.15);border-color:#10b981}
+.rate-nav .partial{color:#fbbf24;background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.55)}
+.rate-nav [aria-current="true"]{outline:2px solid var(--ink);outline-offset:1px}
+.p.rating-card{padding-bottom:10px}.p.rating-card.rated{border-color:var(--acc)}.p.rating-card.partial{border-color:rgba(251,191,36,.55)}
+.rating-status{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}
+.rating-status.rated{color:#65dfb0}.rating-status.partial{color:#fbbf24}
+.rating-top{padding:10px 14px 0;display:flex;justify-content:flex-end}
+.rm .rmc:empty{display:none}.rating-card .rm{margin-bottom:10px}
+.grid button.order-feedback{animation:orderFeedback .55s ease-out}
+@keyframes orderFeedback{0%,30%{background:var(--accbg);border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}100%{background:#1f1f23;border-color:rgba(255,255,255,.14);box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.grid button.order-feedback{animation:none;border-color:var(--acc);background:var(--accbg)}}
 </style>
 </head>
 <body>
@@ -255,8 +283,8 @@ function indView(){
  h+='<div class="log" style="margin:0 2px 6px">Ťuk pridá nápoj, dvojťuk jeden odpočíta.</div>';
  ks.forEach(function(k){var nn=on(o[k]);cnt[nn]=(cnt[nn]||0)+1});
  var kk=Object.keys(cnt);if(kk.length){h+='<div class="log">';kk.forEach(function(n){h+='<span>'+cnt[n]+'× '+esc(n)+'</span>'});h+='</div>'}
- h+='<div class="row"><button data-a="iundo"'+(ks.length?'':' disabled')+'>Zrušiť posledné</button><button data-a="ipaid"'+(ks.length?'':' disabled')+'>'+(armed==="ipaid"?"Naozaj vynulovať?":"Zaplatil")+'</button></div></div>';
- h+='<div class="row"><button data-a="accjpg"'+(ks.length?'':' disabled')+'>Export účtu do JPG</button></div>'+(accMsg?'<div class="log">'+esc(accMsg)+'</div>':'');
+ h+='<div class="row"><button data-a="iundo" class="action-icon" title="Zrušiť posledné" aria-label="Zrušiť posledné"'+(ks.length?'':' disabled')+'>'+actionIcon("undo")+'</button><button data-a="ipaid"'+(ks.length?'':' disabled')+'>'+(armed==="ipaid"?"Naozaj vynulovať?":"Zaplatil")+'</button></div></div>';
+ h+='<div class="row"><button class="action-icon" title="Export účtu do JPG" aria-label="Export účtu do JPG" data-a="accjpg"'+(ks.length?'':' disabled')+'>'+actionIcon("download")+' JPG</button></div>'+(accMsg?'<div class="log">'+esc(accMsg)+'</div>':'');
  return h+'<div class="log">Tento účet vidíš len ty. Ostatným sa nezobrazuje.</div>'+sumTable([o]);
 }
 var accMsg="";
@@ -340,7 +368,7 @@ function grpView(){
    var cnt={};ok.forEach(function(k){var n=on(ord[k]);cnt[n]=(cnt[n]||0)+1});
    var kk=Object.keys(cnt);
    if(kk.length){h+='<div class="log">';kk.forEach(function(n){h+='<span>'+cnt[n]+'× '+esc(n)+'</span>'});h+='</div>'}
-   h+='<div class="row"><button data-a="undo" data-id="'+id+'"'+(ok.length?'':' disabled')+'>Zrušiť posledné</button>';
+   h+='<div class="row"><button data-a="undo" data-id="'+id+'" class="action-icon" title="Zrušiť posledné" aria-label="Zrušiť posledné"'+(ok.length?'':' disabled')+'>'+actionIcon("undo")+'</button>';
    h+='<button data-a="paid" data-id="'+id+'"'+(ok.length?'':' disabled')+'>'+(armed==="paid"+id?"Naozaj vynulovať?":"Zaplatil")+'</button>';
    h+='</div></div>';
   }
@@ -351,7 +379,7 @@ function grpView(){
  h+=sumTable(ids.map(function(id){return D.orders[id]||{}}));
  var anyO=ids.some(function(id){return Object.keys(D.orders[id]||{}).length});
  if(ids.length)h+='<div class="row" style="margin-top:14px"><button class="pri" data-a="paidall"'+(anyO?'':' disabled')+'>'+(armed==="paidall"?"Naozaj? Všetko zaplatené":"Zaplatené")+'</button></div>';
- if(ids.length)h+='<div class="row" style="margin-top:10px"><button data-a="accjpg"'+(anyO?'':' disabled')+'>Export účtu do JPG</button></div>'+(accMsg?'<div class="log">'+esc(accMsg)+'</div>':'');
+ if(ids.length)h+='<div class="row" style="margin-top:10px"><button class="action-icon" title="Export účtu do JPG" aria-label="Export účtu do JPG" data-a="accjpg"'+(anyO?'':' disabled')+'>'+actionIcon("download")+' JPG</button></div>'+(accMsg?'<div class="log">'+esc(accMsg)+'</div>':'');
  return h;
 }
 var AREAXY={"Bojnice":[48.7790,18.5830],"Bojnická cesta":[48.7765,18.6020],"Mesto":[48.7745,18.6240],"Necpaly":[48.7850,18.6420],"Sever":[48.7880,18.6260],"Sídlisko":[48.7720,18.6300],"Zábník":[48.7670,18.6210],"Zapotoky":[48.7800,18.6130]};
@@ -389,8 +417,22 @@ function buildPicker(el){
  if(P.lat!=null)put({lat:P.lat,lng:P.lng});
  m.on("click",function(e){put(e.latlng)});pickInst=m;
 }
+function actionIcon(kind){
+ var paths={undo:'<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>'};
+ return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+paths[kind]+'</svg>'
+}
+function validGrade(v){return typeof v==="number"&&v>=1&&v<=5}
+function pubRatingCount(e,pid){var w=who(),R=((D.rt[e]||{})[pid]||{});return D.mem[w]?KIND.filter(function(k){return validGrade((R[k[0]]||{})[w])}).length:0}
+function canRatingCount(sl,rt){var R=rt&&((D.cv[sl]||{})[rt])||{};return ["chut","dizajn"].filter(function(k){return validGrade(R[k])}).length}
+function ratingState(count,max){return count===max?"rated":count>0?"partial":""}
+function ratingText(count,max){return count===max?"Ohodnotené":count>0?"Rozpracované":"Neohodnotené"}
+function ratingStatus(count,max){return '<span class="rating-status '+ratingState(count,max)+'">'+(count===max?"✓ ":"")+ratingText(count,max)+' · '+count+'/'+max+'</span>'}
+function ratingNav(counts,max){var done=counts.filter(function(c){return c===max}).length;
+ return '<div class="rate-summary"><b>Moje hodnotenie: '+done+'/'+counts.length+'</b><span>✓ hotové · ◐ rozpracované</span></div><div class="rate-nav" role="group" aria-label="Prehľad hodnotení">'+counts.map(function(c,i){return '<button data-a="pgjump" data-i="'+i+'" class="'+ratingState(c,max)+'" aria-current="'+(i===pagerIdx)+'" aria-label="'+esc(pagerNames[i]+': '+ratingText(c,max))+'">'+(i+1)+(c===max?' ✓':c>0?' ◐':'')+'</button>'}).join("")+'</div>'
+}
+function updateRatingNav(){var ns=document.querySelectorAll(".rate-nav [data-a=pgjump]");Array.prototype.forEach.call(ns,function(b){b.setAttribute("aria-current",String(Number(b.dataset.i)===pagerIdx))})}
 function canPagerLabel(){return "Plechovka "+(pagerIdx+1)+"/"+pagerNames.length}
-function pgInd(){var n=document.getElementById("pgn");if(n){var tx=document.getElementById("pgtx");if(n.tagName==="INPUT")n.value=pagerIdx+1;else n.textContent=pagerIdx+1;if(tx)tx.textContent=" / "+pagerNames.length+" · "+pagerNames[pagerIdx];return}var el=document.getElementById("pgind");if(el)el.textContent=el.hasAttribute("data-can-pager")?canPagerLabel():(pagerIdx+1)+" / "+pagerNames.length+" · "+pagerNames[pagerIdx]}
+function pgInd(){updateRatingNav();var n=document.getElementById("pgn");if(n){var tx=document.getElementById("pgtx");if(n.tagName==="INPUT")n.value=pagerIdx+1;else n.textContent=pagerIdx+1;if(tx)tx.textContent=" / "+pagerNames.length+" · "+pagerNames[pagerIdx];return}var el=document.getElementById("pgind");if(el)el.textContent=el.hasAttribute("data-can-pager")?canPagerLabel():(pagerIdx+1)+" / "+pagerNames.length+" · "+pagerNames[pagerIdx]}
 function pgGo(i){var pg=document.getElementById("pager");if(!pg)return;i=Math.max(0,Math.min(i,pagerNames.length-1));pagerIdx=i;pgInd();pg.scrollTo({left:i*(pg.clientWidth+12),behavior:"smooth"})}
 function afterRender(){
  try{phLoad()}catch(x){}
@@ -438,7 +480,7 @@ function mapView(){
  mapItemsCur=mapItems(cur);mapRouteCur=(cur!=="all"&&mapRoute);
   var nop=mapItemsCur.filter(function(it){return it.lat==null});
  mapTitle=cur==="all"?"Všetky krčmy":((D.ed[cur].no?D.ed[cur].no+". ročník · ":"")+D.ed[cur].year);
- h+='<div id="map" class="mapbox"></div>'+(cur!=="all"?'<div class="row" style="margin:0 0 8px"><button class="sm" data-a="mroute">Trasa čiarou: '+(mapRoute?"zapnutá":"vypnutá")+'</button></div>':'')+'<div class="row" style="margin:0 0 6px"><button data-a="mapjpg">Export mapy do JPG</button></div><div class="log" id="mapmsg">'+(cur==="all"?"Hviezdička = krčma, ktorá existuje. Bez poradia a bez trasy.":"Číslo v bode = poradie krčmy v ročníku.")+' Prerušovaný bod je približná poloha.</div>';
+ h+='<div id="map" class="mapbox"></div>'+(cur!=="all"?'<div class="row" style="margin:0 0 8px"><button class="sm" data-a="mroute">Trasa čiarou: '+(mapRoute?"zapnutá":"vypnutá")+'</button></div>':'')+'<div class="row" style="margin:0 0 6px"><button class="action-icon" title="Export mapy do JPG" aria-label="Export mapy do JPG" data-a="mapjpg">'+actionIcon("download")+' JPG</button></div><div class="log" id="mapmsg">'+(cur==="all"?"Hviezdička = krčma, ktorá existuje. Bez poradia a bez trasy.":"Číslo v bode = poradie krčmy v ročníku.")+' Prerušovaný bod je približná poloha.</div>';
  if(nop.length)h+='<div class="card"><div class="ct">Bez polohy<span>'+nop.length+'</span></div><div class="log" style="margin:0">'+nop.map(function(it){return esc(it.name)}).join(", ")+'. Polohu nastavíš v Nastaveniach, v časti Krčmy.</div></div>';
  return h;
 }
@@ -543,6 +585,8 @@ function exportMapJpg(){
 function isLiq(it){return it.liq!=null?!!it.liq:(it.type==="l"||/\d\s*cl\b/i.test(it.name||""))}
 var tapT=null,tapKey="",tapAt=0,tapOid="",tapObj=null;
 function flushTap(){if(tapT){clearTimeout(tapT);tapT=null;var o=tapObj;tapObj=null;api("PATCH","",o).then(poll).catch(function(){online=false;status()})}}
+function orderHaptic(){try{if(typeof navigator.vibrate==="function")navigator.vibrate(15)}catch(e){}}
+function orderFeedback(kind,pid,itemId){var buttons=app.querySelectorAll(".grid button[data-i]");Array.prototype.forEach.call(buttons,function(b){if(b.dataset.i===itemId&&(kind==="i"?b.dataset.a==="ibuy":b.dataset.a==="buy"&&b.dataset.id===pid))b.classList.add("order-feedback")})}
 function quickBuy(kind,pid,itemId){
  var it=D.items[itemId];if(!it)return;armed=null;
  var base=kind==="i"?"ind/"+DEV+"/orders/":"orders/"+pid+"/",ord=kind==="i"?((D.ind[DEV]||{}).orders||{}):(D.orders[pid]||{}),key=kind+"|"+pid+"|"+itemId,now=Date.now();
@@ -552,7 +596,7 @@ function quickBuy(kind,pid,itemId){
   tapKey="";W(o);return}
  flushTap();
  var oid=uid(),add={};add[base+oid]={i:itemId,name:it.name,price:it.price,t:now};
- loc(add);last="";render();
+ loc(add);last="";render();orderFeedback(kind,pid,itemId);orderHaptic();
  tapKey=key;tapAt=now;tapOid=oid;tapObj=add;
  tapT=setTimeout(function(){tapT=null;var o2=tapObj;tapObj=null;if(o2)api("PATCH","",o2).then(poll).catch(function(){online=false;status()})},320);
 }
@@ -727,18 +771,18 @@ function pubsSorted(ids){return ids.sort(function(a,b){var x=D.pubs[a],y=D.pubs[
 var KIND=[["pivo","Pivo"],["krcma","Krčma"],["obsluha","Obsluha"]];
 function starRow(e,pid,k,label){
  var r=((D.rt[e]||{})[pid]||{})[k]||{},v=vals(r),w=who(),own=D.mem[w]&&r[w]>=1&&r[w]<=5?Math.round(r[w]):0,lk=!!D.ed[e].lock;
- var T={krcma:"Ako hodnotíš krčmu?",pivo:"Ako hodnotíš pivo?",obsluha:"Ako hodnotíš obsluhu?"}[k]||label;
+ var T=label;
  var h='<div class="rm"><div class="rmh"><span>'+T+'</span><small>'+(v.length?'Ø '+f1(avgs(v))+' ('+v.length+')':'zatiaľ nič')+'</small></div><div class="meter">';
  for(var i=1;i<=5;i++)h+='<button data-a="rate" data-e="'+e+'" data-id="'+pid+'" data-k="'+k+'" data-v="'+i+'" class="g'+i+(i===own?' on':'')+'" aria-label="Známka '+i+' z 5"'+(lk?' disabled':'')+'>'+i+'</button>';
- return h+'</div><div class="rmc'+(own?' g'+own+'t':' hint')+'">'+(own?GL[own]:(lk?'Ročník je uzavretý.':'Kliknutím vyberieš hodnotenie.'))+'</div></div>';
+ return h+'</div><div class="rmc'+(own?' g'+own+'t':' hint')+'">'+(own?GL[own]:'')+'</div></div>';
 }
 function pubRate(e,pid){
  var P=D.pubs[pid]||{name:"(zmazaná krčma)"},sp=D.ed[e].pubs[pid],R=(D.rt[e]||{})[pid]||{},w=who(),lk=!!D.ed[e].lock;
  var beers=byT(P.beers||{}).filter(function(b){return !P.beers[b].off}).map(function(b){return P.beers[b].name}),cur=sp.beer||"";
  if(cur&&beers.indexOf(cur)<0)beers.push(cur);
- var h='<div class="p"><div class="gh"><span class="nm'+(P.closed?' dim':'')+'">'+esc(P.name)+(P.area?'<small class="ar">'+esc(P.area)+'</small>':'')+'</span>'+(lk||edPast(D.ed[e])?'':'<button class="danger sm" data-a="unpick" data-e="'+e+'" data-id="'+pid+'">'+(armed==="up"+pid?"Naozaj?":"Odobrať")+'</button>')+'</div>';
+ var count=pubRatingCount(e,pid);var h='<div class="p rating-card '+ratingState(count,3)+'"><div class="gh"><span class="nm'+(P.closed?' dim':'')+'">'+esc(P.name)+(P.area?'<small class="ar">'+esc(P.area)+'</small>':'')+'</span>'+(lk||edPast(D.ed[e])?'':'<button class="danger sm" data-a="unpick" data-e="'+e+'" data-id="'+pid+'">'+(armed==="up"+pid?"Naozaj?":"Odobrať")+'</button>')+'</div>';
  h+='<div class="rt"><span class="rl">Hodnotené pivo</span><select data-sel="beer" data-e="'+e+'" data-id="'+pid+'"'+(lk?' disabled':'')+(beerOff(pid,cur)?' class="dim"':'')+'><option value="">vyber pivo</option>'+beers.map(function(n){return '<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>'}).join("")+'</select></div>';
- KIND.forEach(function(k){h+=starRow(e,pid,k[0],k[1])});
+ h+='<div class="rating-top">'+ratingStatus(count,3)+'</div>';KIND.forEach(function(k){h+=starRow(e,pid,k[0],k[1])});
  var oth=Object.keys(D.mem).filter(function(m){return m!==w&&KIND.some(function(k){return (R[k[0]]||{})[m]})});
  h+='<div class="rt"><button class="sm" data-a="oth" data-id="'+pid+'">Ostatní ('+oth.length+')</button></div>';
  if(openO[pid]&&oth.length){h+='<div class="oth"><div class="log">Pivo · Krčma · Obsluha</div>';oth.forEach(function(m){h+='<div class="li"><span>'+esc(D.mem[m].name)+'</span><b>'+KIND.map(function(k){var g=(R[k[0]]||{})[m];return g?'<span class="g'+Math.round(g)+'t">'+g+'</span>':'–'}).join(" · ")+'</b></div>'});h+='</div>'}
@@ -765,7 +809,7 @@ function statView(){
  h+=box("Poradie pív",bl,function(x){return esc(x.pub)+" · "+x.n+" hodnotení"});
   var E0=D.ed[cur],mt=E0.mt||(missWin(E0)?(D.pubs[missWin(E0)]||{}).name:"");
  h+='<h2>Miss krčmy</h2><div class="card"><div class="log" style="margin:0">'+(mt?esc(mt):"Zatiaľ bez výsledku")+'</div></div>';
- h+='<div class="row"><button data-a="exportx" data-e="'+cur+'">Export do Excelu</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
+ h+='<div class="row"><button class="action-icon" title="Export do Excelu" aria-label="Export do Excelu" data-a="exportx" data-e="'+cur+'">'+actionIcon("download")+' Excel</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
  return h;
 }
 function allView(){
@@ -779,7 +823,7 @@ function allView(){
  function srt(a,b){if(a.a==null&&b.a==null)return b.n-a.n;if(a.a==null)return 1;if(b.a==null)return -1;return a.a-b.a||b.n-a.n}
  function tb(t,arr,h1){return '<div class="p"><div class="gh"><span class="nm">'+t+'</span></div><div style="overflow-x:auto;padding:0 14px 12px">'+(arr.length?'<table class="tb"><tr><th>'+h1+'</th><th>Účasti</th><th>Ø</th></tr>'+arr.sort(srt).map(function(x){return '<tr><td>'+(x.off?'<span class="dim">'+esc(x.name)+'</span>':esc(x.name))+(x.sub?'<small>'+esc(x.sub)+'</small>':'')+'</td><td>'+x.n+'×</td><td>'+(x.a==null?'–':'<b>'+f1(x.a)+'</b>')+'</td></tr>'}).join("")+'</table>':'<div class="log">Zatiaľ nič.</div>')+'</div></div>'}
  if(pagerNames.join()!=="Krčmy,Piva")pagerIdx=0;pagerNames=["Krčmy","Piva"];pagerIdx=Math.max(0,Math.min(pagerIdx,1));
- return '<div class="log">Všetky ročníky dokopy. Známky ako v škole: 1 je najlepšia, 5 najhoršia. Ø krčmy je priemer z piva, krčmy a obsluhy. Rovnaké piva z rôznych krčiem sú zlúčené a spriemerované.</div>'+'<div class="pgr"><button data-a="pgprev" aria-label="Predošlá tabuľka">‹</button><span id="pgind">'+(pagerIdx+1)+' / 2 · '+pagerNames[pagerIdx]+'</span><button data-a="pgnext" aria-label="Ďalšia tabuľka">›</button></div><div id="pager" class="pager">'+tb("Krčmy",pl,"Krčma")+tb("Piva",bl,"Pivo")+'</div>'}
+ return '<div class="log">Všetky ročníky dokopy. Známky ako v škole: 1 je najlepšia, 5 najhoršia. Ø krčmy je priemer z piva, krčmy a obsluhy. Rovnaké piva z rôznych krčiem sú zlúčené a spriemerované.</div>'+'<div class="pgr"><button data-a="pgprev" aria-label="Predošlá tabuľka" class="action-icon">'+actionIcon("left")+'</button><span id="pgind">'+(pagerIdx+1)+' / 2 · '+pagerNames[pagerIdx]+'</span><button data-a="pgnext" aria-label="Ďalšia tabuľka" class="action-icon">'+actionIcon("right")+'</button></div><div id="pager" class="pager">'+tb("Krčmy",pl,"Krčma")+tb("Piva",bl,"Pivo")+'</div>'}
 function voteCard(E,e){
  var adm=isAdmin();
  if(!E.vo)return "";
@@ -824,7 +868,7 @@ function cansSet(){
  ids.forEach(function(i){var c=D.cans[i],op=openC===i;var inn='<div class="cbox"><div class="crow"><button class="cnb" data-a="cano" data-id="'+i+'" aria-expanded="'+op+'"><b>'+esc(c.name)+'</b><span class="chv">'+(op?'⌃':'⌄')+'</span></button></div>';
   if(op)inn+='<div class="cedit"><label class="cw">Názov<input data-f="cname" data-id="'+i+'" value="'+esc(c.name)+'"></label><label>Objem (ml)<input data-f="cvol" data-id="'+i+'" inputmode="numeric" value="'+esc(c.vol||"")+'" placeholder="500"></label><label>Alkohol (%)<input data-f="cabv" data-id="'+i+'" inputmode="decimal" value="'+esc(c.abv||"")+'" placeholder="4,7"></label></div>';
   inn+='</div>';h+='<div class="sw">'+(adm?'<button class="swa" data-a="swdel" data-t="can" data-id="'+i+'">Zmazať</button>':'')+'<div class="swr">'+inn+'</div></div>'});
- h+='<div class="row" style="margin-top:12px"><button data-a="exportcl"'+(ids.length?'':' disabled')+'>Export plechoviek do Excelu</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
+ h+='<div class="row" style="margin-top:12px"><button class="action-icon" title="Export plechoviek do Excelu" aria-label="Export plechoviek do Excelu" data-a="exportcl"'+(ids.length?'':' disabled')+'>'+actionIcon("download")+' Excel</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
  return h+'</div>'}
 function cVals(sl,k){return Object.keys(D.cp||{}).filter(function(m){return D.mem[m]}).map(function(m){return (((D.cv||{})[sl]||{})[m]||{})[k]}).filter(function(v){return v>=1&&v<=5})}
 function cInfo(){var cm=D.cm||{},n=Math.min(30,Math.max(0,parseInt(cm.n,10)||0)),parts=Object.keys(D.cp||{}).filter(function(m){return D.mem[m]}).sort(function(a,b){return D.mem[a].name.localeCompare(D.mem[b].name,"sk")});return{cm:cm,lk:!!cm.lock,n:n,parts:parts,adm:isAdmin()}}
@@ -832,11 +876,11 @@ function cName(id){return D.cans[id]?D.cans[id].name:"?"}
 function cOpts(sel){return '<option value="">— vyber plechovku —</option>'+cansAlpha(Object.keys(D.cans)).map(function(i){return '<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(D.cans[i].name)+'</option>'}).join("")}
 function cPoints(I){var res={},total=0;for(var k=1;k<=I.n;k++)if((D.ca||{})["s"+k]&&D.cans[D.ca["s"+k]])total++;I.parts.forEach(function(m){var p=0;for(var k=1;k<=I.n;k++){var sl="s"+k,ans=(D.ca||{})[sl];if(ans&&D.cans[ans]&&(((D.ct||{})[sl]||{})[m])===ans)p++}res[m]=p});return{res:res,total:total}}
 function slotCard(k,rt,I){var sl="s"+k,lk=I.lk,ans=(D.ca||{})[sl],rev=lk&&ans&&D.cans[ans],gs=rt?((((D.ct||{})[sl]||{})[rt])||""):"";
- var h='<div class="p"><div class="gh"><span class="nm">Plechovka '+k+'</span></div>';
+ var count=canRatingCount(sl,rt);var h='<div class="p rating-card '+ratingState(count,2)+'"><div class="rating-top">'+ratingStatus(count,2)+'</div>';
  CK.slice(0,2).forEach(function(kk){var kd=kk[0],v=cVals(sl,kd),own=rt&&((((D.cv||{})[sl]||{})[rt]||{})[kd])||0;own=own>=1&&own<=5?Math.round(own):0;
   h+='<div class="rm"><div class="rmh"><span>'+kk[1]+'</span><small>'+(v.length?'Ø '+f1(avgs(v))+' ('+v.length+')':'zatiaľ nič')+'</small></div><div class="meter">';
   for(var g=1;g<=5;g++)h+='<button data-a="crate" data-id="'+sl+'" data-k="'+kd+'" data-v="'+g+'" class="g'+g+(g===own?' on':'')+'" aria-label="Známka '+g+' z 5"'+(rt&&!lk?'':' disabled')+'>'+g+'</button>';
-  h+='</div><div class="rmc'+(own?' g'+own+'t':' hint')+'">'+(own?GL[own]:(rt?(lk?'Hodnotenie je zamknuté.':'Kliknutím vyberieš hodnotenie.'):'Najprv vyber svoje meno.'))+'</div></div>'});
+  h+='</div><div class="rmc'+(own?' g'+own+'t':' hint')+'">'+(own?GL[own]:'')+'</div></div>'});
  h+='<div class="rm"><div class="rmh"><span>Tip</span><small>'+(rev?(gs&&gs===ans?'✓ uhádnuté':(gs?'✗ nesprávne':'bez tipu')):'aká je to plechovka?')+'</small></div><select data-f="ctip" data-s="'+sl+'"'+(rt&&!lk?'':' disabled')+'>'+cOpts(gs)+'</select>'+(rev?'<div class="rmc g1t">Správne: '+esc(cName(ans))+'</div>':'')+'</div>';
  if(I.adm)h+='<div class="rm"><div class="rmh"><span>Správna odpoveď (admin)</span></div><select data-f="cansw" data-s="'+sl+'">'+cOpts(ans||"")+'</select></div>';
  return h+'</div>'}
@@ -847,11 +891,13 @@ function cansRate(I){
  if(!n)return h+'<div class="card empty">Zadaj počet plechoviek, ktoré budete hodnotiť.</div>';
  var names=[];for(var k=1;k<=n;k++)names.push("Plechovka "+k);
  if(pagerNames.join("|")!==names.join("|"))pagerIdx=0;pagerNames=names;pagerIdx=Math.max(0,Math.min(pagerIdx,n-1));
- h+='<div class="pgr"><button data-a="pgprev" aria-label="Predošlá plechovka">‹</button><span id="pgind" data-can-pager>'+canPagerLabel()+'</span><button data-a="pgnext" aria-label="Ďalšia plechovka">›</button></div><div id="pager" class="pager">';
+ if(!rt&&D.mem[DEV])h+='<div class="log">Najprv vyber svoje meno v nastaveniach.</div>';
+  var counts=names.map(function(_,i){return canRatingCount("s"+(i+1),rt)});
+  h+=ratingNav(counts,2)+'<div class="pgr"><button data-a="pgprev" aria-label="Predošlá plechovka" class="action-icon">'+actionIcon("left")+'</button><span id="pgind" data-can-pager>'+canPagerLabel()+'</span><button data-a="pgnext" aria-label="Ďalšia plechovka" class="action-icon">'+actionIcon("right")+'</button></div><div id="pager" class="pager">';
  for(var q=1;q<=n;q++)h+=slotCard(q,rt,I);
  h+='</div>';
  if(I.adm&&!lk)h+='<div class="row"><button data-a="cmlock">🔒 Zamknúť</button>'+(cm.ok?'<button data-a="cmedit">Zmeniť počet</button>':'')+'</div>';
- h+='<div class="row"><button data-a="cexport">Export do Excelu</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
+ h+='<div class="row"><button class="action-icon" title="Export do Excelu" aria-label="Export do Excelu" data-a="cexport">'+actionIcon("download")+' Excel</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
  return h}
 function cansRows(I){var rows=[];for(var k=1;k<=I.n;k++){var sl="s"+k,ch=cVals(sl,"chut"),dz=cVals(sl,"dizajn"),all=ch.concat(dz),ans=(D.ca||{})[sl];rows.push({k:k,name:ans&&D.cans[ans]?D.cans[ans].name:"",abv:ans&&D.cans[ans]?(D.cans[ans].abv||""):"",ch:ch.length?avgs(ch):null,dz:dz.length?avgs(dz):null,a:all.length?avgs(all):null,n:Math.max(ch.length,dz.length)})}return rows}
 function cansTot(I){
@@ -907,7 +953,7 @@ function tdbView(){
  if(!picked.length)h+='<div class="card empty">Vyber krčmy, ktoré sa budú hodnotiť. Zoznam krčiem spravuješ v Nastaveniach.</div>';
  if(picked.length){
   pagerIdx=Math.max(0,Math.min(pagerIdx,picked.length-1));pagerNames=picked.map(function(pid){return (D.pubs[pid]||{}).name||""});
-  h+='<div class="pgr"><button data-a="pgprev" aria-label="Predošlá krčma">‹</button><span id="pgind" class="pgx">'+(E.lock?'<b id="pgn">'+(pagerIdx+1)+'</b>':'<input id="pgn" class="pgn" inputmode="numeric" data-f="ppos" data-e="'+e+'" value="'+(pagerIdx+1)+'" aria-label="Poradie krčmy v ročníku">')+'<span id="pgtx"> / '+picked.length+' · '+esc(pagerNames[pagerIdx])+'</span></span><button data-a="pgnext" aria-label="Ďalšia krčma">›</button></div><div id="pager" class="pager">';
+  h+=ratingNav(picked.map(function(pid){return pubRatingCount(e,pid)}),3)+'<div class="pgr"><button data-a="pgprev" aria-label="Predošlá krčma" class="action-icon">'+actionIcon("left")+'</button><span id="pgind" class="pgx">'+(E.lock?'<b id="pgn">'+(pagerIdx+1)+'</b>':'<input id="pgn" class="pgn" inputmode="numeric" data-f="ppos" data-e="'+e+'" value="'+(pagerIdx+1)+'" aria-label="Poradie krčmy v ročníku">')+'<span id="pgtx"> / '+picked.length+' · '+esc(pagerNames[pagerIdx])+'</span></span><button data-a="pgnext" aria-label="Ďalšia krčma" class="action-icon">'+actionIcon("right")+'</button></div><div id="pager" class="pager">';
   picked.forEach(function(pid){h+=pubRate(e,pid)});
   h+='</div>'}
  if(picked.length){
@@ -918,7 +964,7 @@ function tdbView(){
  }
  h+=photoCard(E,e);
  if(isAdmin()&&!E.lock)h+='<div class="row"><button data-a="lock" data-e="'+e+'">🔒 Zamknúť ročník</button><button class="danger" data-a="deled" data-e="'+e+'">'+(armed==="ed"+e?"Naozaj zmazať?":"Zmazať ročník")+'</button></div>';
- h+='<div class="row"><button data-a="exportx" data-e="'+e+'">Export do Excelu</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
+ h+='<div class="row"><button class="action-icon" title="Export do Excelu" aria-label="Export do Excelu" data-a="exportx" data-e="'+e+'">'+actionIcon("download")+' Excel</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
  return h;
 }
 function profView(){
@@ -970,7 +1016,7 @@ function pubsView(){
    bs.forEach(function(b){var off=P.beers[b].off,inn='<div class="li"><input data-f="bname" data-id="'+id+'" data-b="'+b+'" value="'+esc(P.beers[b].name)+'" aria-label="Názov piva" class="fitw'+(off?' dim':'')+'" style="'+fw(P.beers[b].name)+'"><label class="chk tapc"><input type="checkbox" data-f="btap" data-id="'+id+'" data-b="'+b+'"'+(off?'':' checked')+' aria-label="Čapuje sa"></label></div>';h+='<div class="sw" data-dg="beer:'+id+'" data-did="'+b+'">'+(adm?'<button class="swa" data-a="swdel" data-t="beer" data-p="'+id+'" data-id="'+b+'">Zmazať</button>':'')+'<div class="swr">'+inn+'</div></div>'});
    h+='<div class="add" style="margin-top:8px"><input id="bn" data-enter placeholder="Pridať čapované pivo" maxlength="40"><button class="pri" data-a="addbeer" data-id="'+id+'">Pridať</button></div>'+'</div>'}
   h+='</div></div></div>';});
- h+='<div class="row" style="margin-top:12px"><button data-a="exportp">Export krčiem do Excelu</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
+ h+='<div class="row" style="margin-top:12px"><button class="action-icon" title="Export krčiem do Excelu" aria-label="Export krčiem do Excelu" data-a="exportp">'+actionIcon("download")+' Excel</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
  if(adm)h+='<div class="row" style="margin-top:12px"><button data-a="geoall">Nájsť polohy automaticky</button></div>'+(geoMsg?'<div class="log">'+esc(geoMsg)+'</div>':'');
  return h+'</div>';
 }
@@ -2001,6 +2047,7 @@ document.addEventListener("click",function(e){
  else if(a==="hday"){openH[id]=!openH[id];render();return}
  else if(a==="icopick"){pickIco=pickIco===b.dataset.i?null:b.dataset.i;render();return}
  else if(a==="icoset"){o["items/"+b.dataset.i+"/ic"]=b.dataset.k||null;pickIco=null}
+ else if(a==="pgjump"){pgGo(Number(b.dataset.i));return}
  else if(a==="pgprev"){pgGo(pagerIdx-1);return}
  else if(a==="pgnext"){pgGo(pagerIdx+1);return}
  else if(a==="oth"){openO[id]=!openO[id];render();return}
