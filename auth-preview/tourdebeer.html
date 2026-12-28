@@ -290,8 +290,8 @@ function indView(){
 }
 var accMsg="";
 function accLines(ord){var rows={},keys=[],credit=0,cn=0;
- Object.keys(ord||{}).forEach(function(k){var x=ord[k],p=op(x);if(!x.i&&p<0){credit+=p;cn++;return}var key=x.i&&D.items[x.i]?x.i:"n:"+on(x);if(!rows[key]){rows[key]={n:on(x),c:0,s:0};keys.push(key)}rows[key].c++;rows[key].s+=p});
- var o2=byT(D.items);keys.sort(function(a,b){var x=o2.indexOf(a),y=o2.indexOf(b);return (x<0?999:x)-(y<0?999:y)});
+ Object.keys(ord||{}).forEach(function(k){var x=ord[k],p=op(x);if(!x.i&&p<0){credit+=p;cn++;return}var key=JSON.stringify([x.i||"",on(x),p]);if(!rows[key]){rows[key]={n:on(x),c:0,s:0};keys.push(key)}rows[key].c++;rows[key].s+=p});
+ var o2=byT(D.items);keys.sort(function(a,b){var x=o2.indexOf(JSON.parse(a)[0]),y=o2.indexOf(JSON.parse(b)[0]);return (x<0?999:x)-(y<0?999:y)});
  var ls=keys.map(function(k){return rows[k]});if(cn)ls.push({n:"Odpočty",c:cn,s:credit});return ls}
 function exportAccJpg(){
  var ind=acsub==="ind",place=accountPlace(ind),orders=ind?{[DEV]:(D.ind[DEV]||{}).orders||{}}:D.orders;
@@ -360,7 +360,7 @@ function grpView(){
  if(!ids.length)h+='<div class="empty card">Zatiaľ nikto. Pridaj prvé meno a potom mu ťukaj nápoje.</div>';
  ids.forEach(function(id){
   var p=D.people[id],t=total(id),o=open===id,ord=D.orders[id]||{},ok=byT(ord);
-  h+='<div class="sw lg" data-dg="ppl" data-did="'+id+'">'+(isAdmin()?'<button class="swa" data-a="swdel" data-t="ppl" data-id="'+id+'">Zmazať</button>':'')+'<div class="swr"><div class="p"><button class="ph" data-a="tog" data-drag="1" data-id="'+id+'" aria-expanded="'+o+'"><span class="nm">'+esc(p.name)+'</span><span class="tot'+(t?'':' z')+'">'+eur(t)+'</span></button>';
+  h+='<div class="sw lg" data-dg="ppl" data-did="'+id+'">'+'<div class="swr"><div class="p"><button class="ph" data-a="tog" data-drag="1" data-id="'+id+'" aria-expanded="'+o+'"><span class="nm">'+esc(p.name)+'</span><span class="tot'+(t?'':' z')+'">'+eur(t)+'</span></button>';
   if(o){
    h+='<div class="pb">';
    if(!(id===DEV||isAdmin())){h+='<div class="log">Účet iného účastníka · iba na čítanie</div>'+sumTable([ord])+'</div></div></div></div>';return}
@@ -591,7 +591,7 @@ function flushTap(){if(tapT){clearTimeout(tapT);tapT=null;tapObj=null;poll()}}
 function orderHaptic(){try{if(typeof navigator.vibrate==="function")navigator.vibrate(15)}catch(e){}}
 function orderFeedback(kind,pid,itemId){var buttons=app.querySelectorAll(".grid button[data-i]");Array.prototype.forEach.call(buttons,function(b){if(b.dataset.i===itemId&&(kind==="i"?b.dataset.a==="ibuy":b.dataset.a==="buy"&&b.dataset.id===pid))b.classList.add("order-feedback")})}
 function quickBuy(kind,pid,itemId){
- var it=D.items[itemId];if(!it)return;armed=null;
+ var it=D.items[itemId];if(!it||it.show===false)return;armed=null;
  var base=kind==="i"?"ind/"+DEV+"/orders/":"orders/"+pid+"/",ord=kind==="i"?((D.ind[DEV]||{}).orders||{}):(D.orders[pid]||{}),key=kind+"|"+pid+"|"+itemId,now=Date.now();
  if(tapT&&tapKey===key&&now-tapAt<350){
   clearTimeout(tapT);tapT=null;tapObj=null;var o={};o[base+tapOid]=null;
@@ -607,7 +607,7 @@ function op(x){return x.price}
 function on(x){return x.name}
 function sumTable(lists){
  var rows={},keys=[],credit=0,cn=0,n=0,tot=0;
- lists.forEach(function(ord){Object.keys(ord||{}).forEach(function(k){var x=ord[k],p=op(x);if(!x.i&&p<0){credit+=p;cn++;return}var key=x.i&&D.items[x.i]?x.i:"n:"+on(x);if(!rows[key]){rows[key]={name:on(x),n:0,s:0};keys.push(key)}rows[key].n++;rows[key].s+=p})});
+ lists.forEach(function(ord){Object.keys(ord||{}).forEach(function(k){var x=ord[k],p=op(x);if(!x.i&&p<0){credit+=p;cn++;return}var key=JSON.stringify([x.i||"",on(x),p]);if(!rows[key]){rows[key]={name:on(x),n:0,s:0};keys.push(key)}rows[key].n++;rows[key].s+=p})});
  if(!keys.length&&!cn)return"";
  var ord2=byT(D.items);keys.sort(function(a,b){var x=ord2.indexOf(a),y=ord2.indexOf(b);return (x<0?999:x)-(y<0?999:y)});
  var h='<h2>Súhrn</h2><div class="card"><table class="sumt"><thead><tr><th>Nápoj</th><th>Počet</th><th>Cena</th></tr></thead><tbody>';
@@ -646,7 +646,7 @@ function btnHtml(act,extra,it,i){return '<button data-a="'+act+'"'+extra+' data-
 function archObj(kind,ord,nm,pid){
  var ks=byT(ord);if(!ks.length)return null;
  var rows={},keys=[],credit=0,cc=0,tot=0;
- ks.forEach(function(k){var x=ord[k],p=op(x);tot+=p;if(!x.i&&p<0){credit+=p;cc++;return}var key=x.i&&D.items[x.i]?x.i:"n:"+on(x);if(!rows[key]){rows[key]={n:on(x),c:0,s:0};keys.push(key)}rows[key].c++;rows[key].s+=p});
+ ks.forEach(function(k){var x=ord[k],p=op(x);tot+=p;if(!x.i&&p<0){credit+=p;cc++;return}var key=JSON.stringify([x.i||"",on(x),p]);if(!rows[key]){rows[key]={n:on(x),c:0,s:0};keys.push(key)}rows[key].c++;rows[key].s+=p});
  var lines={};keys.forEach(function(k,i){lines[i]={n:rows[k].n,c:rows[k].c,s:Math.round(rows[k].s*100)/100}});
  if(cc)lines[keys.length]={n:"Odpočty",c:cc,s:Math.round(credit*100)/100};
  var e={k:kind,nm:nm||"",t0:ord[ks[0]].t||Date.now(),t1:Date.now(),lines:lines,tot:Math.round(tot*100)/100};
@@ -881,10 +881,10 @@ function cansSet(){
  var h='<div class="card"><div class="ct">Pridať plechovku</div><div class="add"><input id="canq" list="candl" placeholder="Hľadaj alebo napíš názov" autocomplete="off"><button class="pri" data-a="canadd">Pridať</button></div><datalist id="candl">'+CANDB.map(function(r){return '<option value="'+esc(r[0])+'">'}).join("")+'</datalist>';
  h+='</div><div class="card"><div class="ct">Plechovky<span>'+ids.length+'</span></div>';
  if(!ids.length)h+='<div class="log">Zatiaľ žiadne. Vyber z databázy alebo napíš vlastný názov.</div>';
- else h+='<div class="log">Ťukni na plechovku a doplň objem a alkohol. Zoradené sú podľa abecedy.'+(adm?' Potiahni riadok doľava = zmazať.':'')+'</div>';
+ else h+='<div class="log">Ťukni na plechovku a doplň objem a alkohol. Zoradené sú podľa abecedy.'+'</div>';
  ids.forEach(function(i){var c=D.cans[i],op=openC===i;var inn='<div class="cbox"><div class="crow"><button class="cnb" data-a="cano" data-id="'+i+'" aria-expanded="'+op+'"><b>'+esc(c.name)+'</b><span class="chv">'+(op?'⌃':'⌄')+'</span></button></div>';
   if(op)inn+='<div class="cedit"><label class="cw">Názov<input data-f="cname" data-id="'+i+'" value="'+esc(c.name)+'"></label><label>Objem (ml)<input data-f="cvol" data-id="'+i+'" inputmode="numeric" value="'+esc(c.vol||"")+'" placeholder="500"></label><label>Alkohol (%)<input data-f="cabv" data-id="'+i+'" inputmode="decimal" value="'+esc(c.abv||"")+'" placeholder="4,7"></label></div>';
-  inn+='</div>';h+='<div class="sw">'+(adm?'<button class="swa" data-a="swdel" data-t="can" data-id="'+i+'">Zmazať</button>':'')+'<div class="swr">'+inn+'</div></div>'});
+  inn+='</div>';h+='<div class="sw">'+'<div class="swr">'+inn+'</div></div>'});
  h+='<div class="row" style="margin-top:12px"><button class="action-icon" title="Export plechoviek do Excelu" aria-label="Export plechoviek do Excelu" data-a="exportcl"'+(ids.length?'':' disabled')+'>'+actionIcon("download")+' Excel</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
  return h+'</div>'}
 function cVals(sl,k){return Object.keys(D.cp||{}).filter(function(m){return D.mem[m]}).map(function(m){return (((D.cv||{})[sl]||{})[m]||{})[k]}).filter(function(v){return v>=1&&v<=5})}
@@ -956,13 +956,13 @@ function tdbView(){
  if(tsub==="map")return h+mapView();
  var all=edsSorted(),e=curE();
  h+='<div class="chips"><button data-a="newed" class="'+(newEd?"on":"")+'" aria-label="Nový ročník">+</button>'+all.map(function(id){return '<button data-a="ed" data-id="'+id+'" class="'+(id===e&&!newEd?"on":"")+'">'+esc(D.ed[id].year)+'</button>'}).join("")+'</div>';
- if(newEd)return h+'<div class="card"><div class="ct">Nový ročník</div><div class="pr"><input id="nno" inputmode="numeric" placeholder="Č. ročníka" value="'+nextNo()+'"><input id="ney" inputmode="numeric" placeholder="Rok" value="'+new Date().getFullYear()+'"><input id="nen" inputmode="numeric" placeholder="Počet krčiem" value="12"></div><div class="pr"><span class="rl">Dátum akcie</span><input id="ned" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="row"><button class="pri" data-a="mked">Vytvoriť</button><button data-a="newed">Zrušiť</button></div></div>';
+ if(newEd&&isAdmin())return h+'<div class="card"><div class="ct">Nový ročník</div><div class="pr"><input id="nno" inputmode="numeric" placeholder="Č. ročníka" value="'+nextNo()+'"><input id="ney" inputmode="numeric" placeholder="Rok" value="'+new Date().getFullYear()+'"><input id="nen" inputmode="numeric" placeholder="Počet krčiem" value="12"></div><div class="pr"><span class="rl">Dátum akcie</span><input id="ned" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="row"><button class="pri" data-a="mked">Vytvoriť</button><button data-a="newed">Zrušiť</button></div></div>';
  if(!e)return h+'<div class="card empty">Zatiaľ žiadny ročník. Vytvor ho tlačidlom +. Minulé ročníky môžeš doplniť spätne.</div>';
  var E=D.ed[e],w=who(),picked=byT(E.pubs||{}),n=E.n||12;
  h+='<div class="log"><b>'+(E.no?E.no+". ročník":"Ročník")+'</b> · '+esc(E.year)+(E.date?' · '+esc(E.date):'')+(E.lock?' · 🔒 uzavretý':'')+'</div>';
  if(!D.mem[DEV])h+=nameCard();
- h+=voteCard(E,e);
- if(!E.lock&&!edPast(E)){
+ // Voting is deferred until the server can enforce the selection limit.
+ if(isAdmin()&&!E.lock&&!edPast(E)){
  var free=pubsSorted(Object.keys(D.pubs).filter(function(id){return !(E.pubs||{})[id]&&!D.pubs[id].closed}));
  h+='<div class="card"><div class="ct">Vybrané krčmy<span>'+picked.length+'/'+n+'</span></div><div class="add"><select id="psel"><option value="">vyber krčmu zo zoznamu</option>'+free.map(function(id){var P=D.pubs[id];return '<option value="'+id+'">'+esc(P.name)+(P.area?' ('+esc(P.area)+')':'')+'</option>'}).join("")+'</select><button class="pri" data-a="pick" data-e="'+e+'"'+(picked.length>=n?' disabled':'')+'>Pridať</button></div>';
  h+='<div class="pr"><span class="rl">Počet krčiem v ročníku</span><input class="c" style="max-width:90px" inputmode="numeric" data-f="en" data-e="'+e+'" value="'+n+'"></div></div>';
@@ -1019,14 +1019,14 @@ function exportPubs(){
 }
 function pubsView(){
  var adm=isAdmin(),ids=pubsAlpha(Object.keys(D.pubs)),h='<div class="card"><div class="ct">Pridať krčmu</div><div class="pr"><input id="pn" placeholder="Názov krčmy" maxlength="40"><input id="pa" placeholder="Oblasť" maxlength="30"></div><div class="row"><button class="pri" data-a="addpub">Pridať krčmu</button></div></div>';
- h+='<div class="card"><div class="ct">Zoznam krčiem<span>'+ids.length+'</span></div><div class="log">Ťukni na krčmu a uprav ju.'+(adm?' Potiahni krčmu doľava = zmazať.':'')+'</div>';
+ h+='<div class="card"><div class="ct">Zoznam krčiem<span>'+ids.length+'</span></div><div class="log">Ťukni na krčmu a uprav ju.'+'</div>';
  ids.forEach(function(id){var P=D.pubs[id],bs=byT(P.beers||{}),o=openP===id;
-  h+='<div class="sw">'+(adm?'<button class="swa" data-a="swdel" data-t="pub" data-id="'+id+'">Zmazať</button>':'')+'<div class="swr"><div class="cbox"><div class="crow"><button class="cnb" data-a="pubtog" data-id="'+id+'" aria-expanded="'+o+'"><b'+(P.closed?' class="dim"':'')+'>'+esc(P.name)+'</b><span class="chv">'+(o?'⌃':'⌄')+'</span></button></div>';
+  h+='<div class="sw">'+'<div class="swr"><div class="cbox"><div class="crow"><button class="cnb" data-a="pubtog" data-id="'+id+'" aria-expanded="'+o+'"><b'+(P.closed?' class="dim"':'')+'>'+esc(P.name)+'</b><span class="chv">'+(o?'⌃':'⌄')+'</span></button></div>';
   if(o){h+='<div class="oth">'+(adm?'<label class="chk"><input type="checkbox" data-f="pclosed" data-id="'+id+'"'+(P.closed?' checked':'')+'> Už neexistuje</label>':'')+'<div class="pr"><input data-f="pname" data-id="'+id+'" value="'+esc(P.name)+'" aria-label="Názov krčmy"><input data-f="parea" data-id="'+id+'" value="'+esc(P.area||"")+'" placeholder="Oblasť" aria-label="Oblasť"></div>';var pos=P.lat!=null?(P.geo==="set"?"nastavená":P.geo==="osm"?"nájdená automaticky, skontroluj":"približná, podľa oblasti"):"chýba";
    h+='<div class="log">Poloha: <b>'+pos+'</b></div>'+(adm?'<div class="row" style="margin:0 0 8px"><button class="sm" data-a="geoone" data-id="'+id+'">Nájsť v OpenStreetMap</button><button class="sm" data-a="pickpos" data-id="'+id+'">'+(pickPub===id?"Zavrieť mapu":"Nastaviť na mape")+'</button></div>':'');
    if(adm&&pickPub===id)h+='<div id="pmap" class="mapbox pm"></div><div class="log">Ťukni na mapu tam, kde krčma stojí. Marker môžeš aj potiahnuť.</div><div class="row" style="margin:0 0 8px"><button class="pri" data-a="savepos" data-id="'+id+'">Uložiť polohu</button><button data-a="cancelpos">Zrušiť</button></div>';
-   h+='<div class="log">Zaškrtnuté pivo sa ešte čapuje. Podrž a potiahni = poradie.'+(adm?' Potiahni doľava = zmazať.':'')+'</div>';
-   bs.forEach(function(b){var off=P.beers[b].off,inn='<div class="li"><input data-f="bname" data-id="'+id+'" data-b="'+b+'" value="'+esc(P.beers[b].name)+'" aria-label="Názov piva" class="fitw'+(off?' dim':'')+'" style="'+fw(P.beers[b].name)+'"><label class="chk tapc"><input type="checkbox" data-f="btap" data-id="'+id+'" data-b="'+b+'"'+(off?'':' checked')+' aria-label="Čapuje sa"></label></div>';h+='<div class="sw" data-dg="beer:'+id+'" data-did="'+b+'">'+(adm?'<button class="swa" data-a="swdel" data-t="beer" data-p="'+id+'" data-id="'+b+'">Zmazať</button>':'')+'<div class="swr">'+inn+'</div></div>'});
+   h+='<div class="log">Zaškrtnuté pivo sa ešte čapuje. Podrž a potiahni = poradie.'+'</div>';
+   bs.forEach(function(b){var off=P.beers[b].off,inn='<div class="li"><input data-f="bname" data-id="'+id+'" data-b="'+b+'" value="'+esc(P.beers[b].name)+'" aria-label="Názov piva" class="fitw'+(off?' dim':'')+'" style="'+fw(P.beers[b].name)+'"><label class="chk tapc"><input type="checkbox" data-f="btap" data-id="'+id+'" data-b="'+b+'"'+(off?'':' checked')+' aria-label="Čapuje sa"></label></div>';h+='<div class="sw" data-dg="beer:'+id+'" data-did="'+b+'">'+'<div class="swr">'+inn+'</div></div>'});
    h+='<div class="add" style="margin-top:8px"><input id="bn" data-enter placeholder="Pridať čapované pivo" maxlength="40"><button class="pri" data-a="addbeer" data-id="'+id+'">Pridať</button></div>'+'</div>'}
   h+='</div></div></div>';});
  h+='<div class="row" style="margin-top:12px"><button class="action-icon" title="Export krčiem do Excelu" aria-label="Export krčiem do Excelu" data-a="exportp">'+actionIcon("download")+' Excel</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
@@ -1036,12 +1036,12 @@ function pubsView(){
 var SVGA='viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"',LKC='<svg '+SVGA+'><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',LKO='<svg '+SVGA+'><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-1.9"/></svg>',XI='<svg '+SVGA+'><path d="M6 6l12 12M18 6L6 18"/></svg>';
 function fw(v){return 'width:'+Math.max(4,String(v).length+2)+'ch'}
 function priceView(){
- var h='<div class="card"><div class="ct">Alkohol a ceny</div><div class="log">Zaškrtnuté = zobrazuje sa v účte. Podrž položku a potiahni = poradie.'+(isAdmin()?' Potiahni riadok doľava = zmazať.':'')+'</div>';
+ var h='<div class="card"><div class="ct">Alkohol a ceny</div><div class="log">Zaškrtnuté = zobrazuje sa v účte. Nová položka je najprv skrytá. Odškrtnutím položku skryješ bez straty histórie. Podrž položku a potiahni = poradie.</div>';
  Object.keys(D.items).sort(function(a,b){return (D.items[a].t||0)-(D.items[b].t||0)}).forEach(function(i){var it=D.items[i];
-  var inn='<div class="pr ip"><button class="icb" data-a="icopick" data-i="'+i+'" aria-label="Ikonka"><span class="ib">'+icoFor(it)+'</span></button><input class="n" data-f="name" data-i="'+i+'" value="'+esc(it.name)+'" aria-label="Názov"><input class="c" inputmode="decimal" data-f="price" data-i="'+i+'" value="'+String(it.price).replace(".",",")+'" aria-label="Cena v eurách"><label class="ishl"><input type="checkbox" class="ishow" data-f="ishow" data-i="'+i+'"'+(it.show===false?'':' checked')+' aria-label="Zobrazovať v účte"></label></div>';h+='<div class="sw" data-dg="item" data-did="'+i+'">'+(isAdmin()?'<button class="swa" data-a="swdel" data-t="item" data-id="'+i+'">Zmazať</button>':'')+'<div class="swr">'+inn+'</div></div>'+(pickIco===i?'<div class="icp">'+ICN.map(function(k){return '<button data-a="icoset" data-i="'+i+'" data-k="'+k+'" class="'+(it.ic===k?"on":"")+'" aria-label="'+k+'"><span class="ib">'+IC[k]+'</span></button>'}).join("")+'<button class="sm" data-a="icoset" data-i="'+i+'" data-k="">Auto</button></div>':'')});
+  var inn='<div class="pr ip"><button class="icb" data-a="icopick" data-i="'+i+'" aria-label="Ikonka"><span class="ib">'+icoFor(it)+'</span></button><input class="n" data-f="name" data-i="'+i+'" value="'+esc(it.name)+'" aria-label="Názov"><input class="c" inputmode="decimal" data-f="price" data-i="'+i+'" value="'+String(it.price).replace(".",",")+'" aria-label="Cena v eurách"><label class="ishl"><input type="checkbox" class="ishow" data-f="ishow" data-i="'+i+'"'+(it.show===false?'':' checked')+' aria-label="Zobrazovať v účte"></label></div>';h+='<div class="sw" data-dg="item" data-did="'+i+'">'+'<div class="swr">'+inn+'</div></div>'+(pickIco===i?'<div class="icp">'+ICN.map(function(k){return '<button data-a="icoset" data-i="'+i+'" data-k="'+k+'" class="'+(it.ic===k?"on":"")+'" aria-label="'+k+'"><span class="ib">'+IC[k]+'</span></button>'}).join("")+'<button class="sm" data-a="icoset" data-i="'+i+'" data-k="">Auto</button></div>':'')});
  return h+'<div class="row"><button data-a="addi" data-t="b">+ Položka</button></div></div>';
 }
-function settingsView(){return '<div class="head"><div class="kick">Konfigurácia</div><h1>Nastavenia</h1><div id="st" class="chip"></div></div>'+profView()}
+function settingsView(){var h='<div class="head"><div class="kick">Konfigurácia</div><h1>Nastavenia</h1><div id="st" class="chip"></div></div>';if(!isAdmin())return h+profView();return h+seg("ssub",[["prof","Profil"],["price","Nápoje"],["pubs","Krčmy"],["cans","Plechovky"]],ssub)+(ssub==="price"?priceView():ssub==="pubs"?pubsView():ssub==="cans"?cansSet():profView())}
 function noRoomView(t){return '<div class="head"><h1>'+t+'</h1></div><div class="card empty">Najprv sa pripoj do miestnosti. Kód zadáš v záložke Účet alebo v Nastaveniach.<div class="row"><button class="pri" data-a="nav" data-t="acc">Prejsť na Účet</button></div></div>'}
 /* QRCode for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT license */
 var QRC=(function(){var D={"QRMode":function(module,exports,require){module.exports = {
@@ -1992,7 +1992,8 @@ function photoCard(E,e){var c=PH[e],adm=isAdmin(),inp='<input type="file" accept
  else h+='<div class="log">Načítavam fotku…</div>';
  if(phMsg)h+='<div class="log">'+esc(phMsg)+'</div>';
  return h+'</div>'}
-var allowedActions=new Set(["nav","seg","ed","pgprev","pgnext","pgjump","rate","crate","oth","ibuy","iundo","accjpg","cexport","lockeds","lockcans","cmlock","unlocktest","seedtest","securelogout","addp","tog","buy","undo","paid","ipaid","paidall","hday"]);
+var adminActions=new Set(["addi","icopick","icoset","addpub","pubtog","addbeer","pickpos","savepos","cancelpos","geoone","geoall","canadd","cano","newed","mked","pick","lock"]);
+var allowedActions=new Set(["sc","exportx","exportp","exportcl","mc","mroute","mapjpg","addi","icopick","icoset","addpub","pubtog","addbeer","pickpos","savepos","cancelpos","geoone","geoall","canadd","cano","newed","mked","pick","lock","nav","seg","ed","pgprev","pgnext","pgjump","rate","crate","oth","ibuy","iundo","accjpg","cexport","lockeds","lockcans","cmlock","unlocktest","seedtest","securelogout","addp","tog","buy","undo","paid","ipaid","paidall","hday"]);
 function render(){if(DR&&DR.on)return;swOpen=null;
  var nav=document.querySelector("nav");if(!secureSession){if(nav)nav.style.display="none";app.innerHTML='<div class="head"><h1>TourDeBeer – test</h1></div><div class="card"><div class="log">'+esc(secureMessage)+'</div><a href="./index.html" style="color:inherit">Prejsť na Google prihlásenie</a></div>';return}if(nav)nav.style.display="";
  var ready=db&&room;if(ready)syncUrl();
@@ -2000,8 +2001,8 @@ function render(){if(DR&&DR.on)return;swOpen=null;
  if(mapEl&&mapEl.parentNode)mapEl.parentNode.removeChild(mapEl);
  var chs=Array.prototype.map.call(document.querySelectorAll(".chips"),function(c){return c.scrollLeft});
  app.innerHTML='<div class="log" style="text-align:center;color:#e8c07c">TEST · len skúšobné údaje, online režim</div>'+(tab==="acc"?accView():tab==="set"?settingsView():tdbView());
- Array.prototype.forEach.call(app.querySelectorAll("[data-a]"),function(el){if(!allowedActions.has(el.dataset.a))el.hidden=true;else if(el.dataset.a==="seg"&&el.dataset.k==="tsub"&&el.dataset.v==="map")el.hidden=true});
- Array.prototype.forEach.call(app.querySelectorAll("input,select"),function(el){if(el.id==="accountPlace"){if(acsub==="grp"&&!isAdmin())el.disabled=true}else if(el.id!=="np"&&el.dataset.f!=="ctip")el.disabled=true;});
+ Array.prototype.forEach.call(app.querySelectorAll("[data-a]"),function(el){if(!allowedActions.has(el.dataset.a)||adminActions.has(el.dataset.a)&&!isAdmin())el.hidden=true});
+ Array.prototype.forEach.call(app.querySelectorAll("input,select"),function(el){if(el.id==="accountPlace"){if(acsub==="grp"&&!isAdmin())el.disabled=true}else if(el.id!=="np"&&el.dataset.f!=="ctip"&&el.dataset.sel!=="miss"&&!(isAdmin()&&(["pn","pa","bn","canq","nno","ney","nen","ned","psel"].includes(el.id)||["name","price","ishow","pclosed","pname","parea","bname","btap","cname","cvol","cabv","en","ppos"].includes(el.dataset.f)||el.dataset.sel==="beer")))el.disabled=true;});
  Array.prototype.forEach.call(app.querySelectorAll("button[hidden]"),function(el){el.style.display="none"});
  Array.prototype.forEach.call(document.querySelectorAll(".chips"),function(c,i){if(chs[i])c.scrollLeft=chs[i]});
  status();
@@ -2013,11 +2014,11 @@ document.addEventListener("input",function(e){var t=e.target;if(t.id==="mn"&&t.d
 document.addEventListener("click",function(e){
  var b=e.target.closest("[data-a]");if(!b)return;
  var a=b.dataset.a,id=b.dataset.id,now=Date.now(),o={};
- if(!secureSession||!allowedActions.has(a))return;
+ if(!secureSession||!allowedActions.has(a)||adminActions.has(a)&&!isAdmin())return;
  if(a==="securelogout"){if(pending){alert("Počkaj na dokončenie zápisu.");return}secureBridge.logout();return}
  if(a==="seedtest"){demoSeed();return}
  if(a==="unlocktest"){if(!isAdmin())return;Object.keys(D.ed).forEach(function(k){if(D.ed[k].lock)o["ed/"+k+"/lock"]=false});if(D.cm.lock)o["cm/lock"]=false;W(o);return}
- if(a==="seg"&&b.dataset.k==="tsub"&&b.dataset.v==="map")return;
+
 
  if(a!=="buy"&&a!=="ibuy")flushTap();
  if((a==="geoone"||a==="geoall"||a==="pickpos"||a==="savepos"||a==="delpub"||a==="delmem"||a==="deled"||a==="delh"||a==="delp"||a==="deli"||a==="delbeer"||a==="candel"||a==="swdel")&&!isAdmin())return;
@@ -2039,7 +2040,7 @@ document.addEventListener("click",function(e){
  else if(a==="delp"){if(armed==="del"+id){o["people/"+id]=null;o["orders/"+id]=null;open=null;armed=null}else{armed="del"+id;render();return}}
  else if(a==="split"){var sv=parseFloat(document.getElementById("sp").value.replace(",","."));var pk=byT(D.people);if(isNaN(sv)||sv<=0||!pk.length)return;var C=Math.round(sv*100),nB=Math.floor(C/pk.length),rem=C-nB*pk.length,sid=uid();pk.forEach(function(k,ix){var sh=(nB+(ix<rem?1:0))/100;o["orders/"+k+"/"+uid()]={name:"Odpočet "+eur(sh),price:-sh,t:now,sp:sid,sa:Math.round(sv*100)/100}});armed=null}
  else if(a==="ilock"){if(!isAdmin()||!D.items[b.dataset.i])return;o["items/"+b.dataset.i+"/lock"]=D.items[b.dataset.i].lock?null:true}
- else if(a==="addi"){o["items/"+uid()]={name:"Nová položka",price:2,type:"b",t:now}}
+ else if(a==="addi"){o["items/"+uid()]={name:"Nová položka",price:0,type:"b",show:false,t:now}}
  else if(a==="deli"){if(D.items[b.dataset.i]&&D.items[b.dataset.i].lock)return;o["items/"+b.dataset.i]=null}
  else if(a==="backup"){try{var bl=new Blob([JSON.stringify({room:room,date:new Date().toISOString(),data:(function(){var c=JSON.parse(JSON.stringify(D));c.ind={};Object.keys(c.hist).forEach(function(k){if(c.hist[k].k==='i')delete c.hist[k]});return c})()},null,1)],{type:"application/json"}),an=document.createElement("a");an.href=URL.createObjectURL(bl);an.download="tourdebeer-zaloha-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(an);an.click();an.remove()}catch(x){}return}
  else if(a==="lock"){if(!isAdmin())return;var le=b.dataset.e;if(!D.ed[le]||D.ed[le].lock)return;o["ed/"+le+"/lock"]=true;armed=null}
@@ -2074,7 +2075,7 @@ document.addEventListener("click",function(e){
  else if(a==="ed"){eid=id;newEd=false;pagerIdx=0;armed=null;render();return}
  else if(a==="sc"){stsc=id;render();return}
  else if(a==="newed"){newEd=!newEd;render();return}
- else if(a==="mked"){var yr=document.getElementById("ney").value.trim(),cn=parseInt(document.getElementById("nen").value,10);if(!yr)return;var neid=uid();o["ed/"+neid]={year:yr,n:(cn>=1&&cn<=40)?cn:12,no:parseInt(document.getElementById("nno").value,10)||nextNo(),vo:true,t:now};var dv=document.getElementById("ned").value;if(dv){var dp=dv.split("-");o["ed/"+neid].date=parseInt(dp[2],10)+". "+parseInt(dp[1],10)+". "+dp[0]}eid=neid;newEd=false}
+ else if(a==="mked"){var yr=document.getElementById("ney").value.trim(),cn=parseInt(document.getElementById("nen").value,10);if(!/^\d{4}$/.test(yr)){alert("Zadaj rok štyrmi číslicami.");return}var neid=uid();o["ed/"+neid]={year:yr,n:(cn>=1&&cn<=40)?cn:12,no:parseInt(document.getElementById("nno").value,10)||nextNo(),vo:false,t:now};var dv=document.getElementById("ned").value;if(dv){var dp=dv.split("-");o["ed/"+neid].date=parseInt(dp[2],10)+". "+parseInt(dp[1],10)+". "+dp[0]}eid=neid;newEd=false}
  else if(a==="deled"){var de=b.dataset.e;if(armed==="ed"+de){o["ed/"+de]=null;o["rt/"+de]=null;eid="";armed=null}else{armed="ed"+de;render();return}}
  else if(a==="votetog"){if(!isAdmin())return;var vg=D.ed[b.dataset.e];if(!vg)return;o["ed/"+b.dataset.e+"/vo"]=vg.vo?null:true}
  else if(a==="votecfm"){if(!isAdmin())return;var vt=D.ed[b.dataset.e];if(!vt)return;var VV={};Object.keys(vt.vote||{}).forEach(function(m){if(!D.mem[m])return;Object.keys(vt.vote[m]||{}).forEach(function(p){if(D.pubs[p]&&!D.pubs[p].closed)VV[p]=(VV[p]||0)+1})});if(!Object.keys(VV).length)return;if(armed!=="vc"+b.dataset.e){armed="vc"+b.dataset.e;render();return}armed=null;var left=(vt.n||12)-Object.keys(vt.pubs||{}).length,tp=Object.keys(VV).filter(function(p){return !(vt.pubs||{})[p]}).sort(function(x,y){return VV[y]-VV[x]||D.pubs[x].name.localeCompare(D.pubs[y].name,"sk")}).slice(0,Math.max(0,left));tp.forEach(function(p,ix){var bb=D.pubs[p].beers?Object.keys(D.pubs[p].beers).filter(function(q){return !D.pubs[p].beers[q].off}):[];o["ed/"+b.dataset.e+"/pubs/"+p]={t:now+ix,beer:bb.length===1?D.pubs[p].beers[bb[0]].name:""}});o["ed/"+b.dataset.e+"/vo"]=null;pagerIdx=0}
@@ -2096,7 +2097,7 @@ document.addEventListener("click",function(e){
  else if(a==="cmlock"){if(!isAdmin()||(D.cm||{}).lock)return;o["cm/lock"]=true}
  else if(a==="cexport"){try{exportCans();xMsg=""}catch(x){xMsg="Export sa nepodaril: "+x.message}render();return}
  else if(a==="swdel"){if(!isAdmin())return;var sty=b.dataset.t;if(sty==="pub"){o["pubs/"+id]=null;if(openP===id)openP=null}else if(sty==="mem"){if(!isAdmin())return;o["mem/"+id]=null}else if(sty==="item"){if(!D.items[id])return;o["items/"+id]=null}else if(sty==="can"){if(!isAdmin())return;o["cans/"+id]=null}else if(sty==="beer"){o["pubs/"+b.dataset.p+"/beers/"+id]=null}else if(sty==="hist"){var he2=D.hist[id];if(!he2||!(isAdmin()||he2.o===DEV))return;o["hist/"+id]=null}else if(sty==="ppl"){o["people/"+id]=null;o["orders/"+id]=null;if(open===id)open=null}else return}
- else if(a==="pick"){var pv=document.getElementById("psel").value;if(!pv)return;var pbs=D.pubs[pv]&&D.pubs[pv].beers?Object.keys(D.pubs[pv].beers).filter(function(bb){return !D.pubs[pv].beers[bb].off}):[];o["ed/"+b.dataset.e+"/pubs/"+pv]={t:now,beer:pbs.length===1?D.pubs[pv].beers[pbs[0]].name:""}}
+ else if(a==="pick"){var pv=document.getElementById("psel").value;if(!pv||!D.ed[b.dataset.e]||D.ed[b.dataset.e].lock||Object.keys(D.ed[b.dataset.e].pubs||{}).length>=(D.ed[b.dataset.e].n||12))return;var pbs=D.pubs[pv]&&D.pubs[pv].beers?Object.keys(D.pubs[pv].beers).filter(function(bb){return !D.pubs[pv].beers[bb].off}):[];o["ed/"+b.dataset.e+"/pubs/"+pv]={t:now,beer:pbs.length===1?D.pubs[pv].beers[pbs[0]].name:""}}
  else if(a==="unpick"){var ue=b.dataset.e;if(armed==="up"+id){o["ed/"+ue+"/pubs/"+id]=null;o["rt/"+ue+"/"+id]=null;armed=null}else{armed="up"+id;render();return}}
  else if(a==="rate"){var w=who();if(!D.mem[w]){msg="name";render();return}var rv=parseInt(b.dataset.v,10),rr=((D.rt[b.dataset.e]||{})[id]||{})[b.dataset.k]||{};o["rt/"+b.dataset.e+"/"+id+"/"+b.dataset.k+"/"+w]=rr[w]===rv?null:rv}
  else if(a==="claim"){DEV=id;LS.s("dev",id);as="";armed=null;render();return}
@@ -2114,7 +2115,8 @@ document.addEventListener("click",function(e){
  W(o);
 });
 document.addEventListener("change",function(e){
- var t=e.target,sl=t.dataset.sel,o2={};if(!secureSession||t.id!=="accountPlace"&&t.dataset.f!=="ctip")return;
+ var t=e.target,sl=t.dataset.sel,o2={};if(!secureSession)return;
+ if(t.id!=="accountPlace"&&t.dataset.f!=="ctip"&&sl!=="miss"&&!(isAdmin()&&(["name","price","ishow","pclosed","pname","parea","bname","btap","cname","cvol","cabv","en","ppos"].includes(t.dataset.f)||sl==="beer")))return;
  if(t.id==="accountPlace"){
   if(acsub==="grp"&&!isAdmin())return;
   o2[(acsub==="ind"?"ind/"+DEV:"meta")+"/accountPlace"]=t.value.trim()||null;
@@ -2142,7 +2144,7 @@ document.addEventListener("change",function(e){
  if(t.dataset.f==="ppos"){var pe=t.dataset.e,Ep=D.ed[pe];if(!Ep||Ep.lock){render();return}var ord=byT(Ep.pubs||{}),ix=pagerIdx,nv=parseInt(t.value,10);if(isNaN(nv)||!ord[ix]){render();return}nv=Math.max(1,Math.min(ord.length,nv))-1;if(nv===ix){render();return}ord.splice(nv,0,ord.splice(ix,1)[0]);var base=Math.min.apply(null,ord.map(function(p){return Ep.pubs[p].t||0}));ord.forEach(function(p,j){if((Ep.pubs[p].t||0)!==base+j)o2["ed/"+pe+"/pubs/"+p+"/t"]=base+j});pagerIdx=nv;W(o2);return}
  if(t.dataset.f==="vote"){var ve=D.ed[t.dataset.e];if(!ve||ve.lock){render();return}if(!D.mem[who()]){msg="name";render();return}if(t.checked&&Object.keys((ve.vote||{})[who()]||{}).length>=(ve.n||12)){render();return}o2["ed/"+t.dataset.e+"/vote/"+who()+"/"+t.dataset.id]=t.checked?true:null;W(o2);return}
  if(t.dataset.f==="en"){var cn=parseInt(t.value,10);if(cn>=1&&cn<=40){o2["ed/"+t.dataset.e+"/n"]=cn;W(o2)}else render();return}
- if(t.dataset.f==="bname"){var nv=t.value.trim(),pb=D.pubs[t.dataset.id],ob=pb&&pb.beers&&pb.beers[t.dataset.b];if(!nv||!ob){render();return}var old=ob.name;o2["pubs/"+t.dataset.id+"/beers/"+t.dataset.b+"/name"]=nv;Object.keys(D.ed).forEach(function(e){var sp=(D.ed[e].pubs||{})[t.dataset.id];if(sp&&norm(sp.beer||"")===norm(old))o2["ed/"+e+"/pubs/"+t.dataset.id+"/beer"]=nv});W(o2);return}
+ if(t.dataset.f==="bname"){var nv=t.value.trim(),pb=D.pubs[t.dataset.id],ob=pb&&pb.beers&&pb.beers[t.dataset.b];if(!nv||!ob){render();return}var old=ob.name;o2["pubs/"+t.dataset.id+"/beers/"+t.dataset.b+"/name"]=nv;Object.keys(D.ed).filter(function(e){return !D.ed[e].lock&&!edPast(D.ed[e])}).forEach(function(e){var sp=(D.ed[e].pubs||{})[t.dataset.id];if(sp&&norm(sp.beer||"")===norm(old))o2["ed/"+e+"/pubs/"+t.dataset.id+"/beer"]=nv});W(o2);return}
  if((t.dataset.f==="pclosed"||t.dataset.f==="minactive")&&!isAdmin()){render();return}
  if(t.dataset.f==="liq"){o2["items/"+t.dataset.i+"/liq"]=!!t.checked;W(o2);return}
  if(t.dataset.f==="btap"){o2["pubs/"+t.dataset.id+"/beers/"+t.dataset.b+"/off"]=t.checked?null:true;W(o2);return}
@@ -2152,8 +2154,8 @@ document.addEventListener("change",function(e){
  if(t.dataset.f==="mname"){var mv=t.value.trim();if(mv){o2["mem/"+t.dataset.m+"/name"]=mv;W(o2)}else render();return}
  if(t.dataset.f==="ishow"&&D.items[t.dataset.i]){o2["items/"+t.dataset.i+"/show"]=t.checked?null:false;W(o2);return}
  var f=e.target.dataset.f,i=e.target.dataset.i;if(!f||!D.items[i])return;var o={};
- if(f==="name"){var n=e.target.value.trim();if(!n)return;o["items/"+i+"/name"]=n}
- else{var v=parseFloat(e.target.value.replace(",","."));if(isNaN(v)||v<0)return;o["items/"+i+"/price"]=v}
+ if(f==="name"){var n=e.target.value.trim();if(!n||n.length>80){alert("Zadaj názov do 80 znakov.");render();return}o["items/"+i+"/name"]=n}
+ else if(f==="price"){var p=e.target.value.trim().replace(",","."),v=Number(p);if(!/^\d+(?:\.\d{1,2})?$/.test(p)||!Number.isFinite(v)||v<0||v>10000){alert("Zadaj platnú cenu s najviac dvoma desatinnými miestami.");render();return}o["items/"+i+"/price"]=v}else return;
  W(o);
 });
 document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.hasAttribute&&e.target.hasAttribute("data-enter")){var r=e.target.closest(".add")||e.target.closest(".card"),b=r&&r.querySelector("button.pri");if(b)b.click()}});

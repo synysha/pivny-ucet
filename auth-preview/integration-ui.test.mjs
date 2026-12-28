@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const html=readFileSync(new URL("./tourdebeer.html",import.meta.url),"utf8");
+const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+new vm.Script(script);
+const section=(a,b)=>{const start=script.indexOf(a),end=script.indexOf(b,start+1);assert.ok(start>=0&&end>start,a);return script.slice(start,end)};
+const ctx=vm.createContext({D:{items:{i1:{name:"New",price:4,t:1},i2:{name:"Hidden",price:0,t:2,show:false}}},ssub:"price",adm:true,DEV:"p1",ICN:["beer"],IC:{beer:""},pickIco:null});
+vm.runInContext('function isAdmin(){return adm} function profView(){return "PROFILE"} function pubsView(){return "PUBS"} function cansSet(){return "CANS"} function icoFor(){return ""} function esc(s){return String(s)} function byT(o){return Object.keys(o)} function op(x){return x.price} function on(x){return x.name}'+section("function seg(","function accView(")+section("function priceView(","function noRoomView(")+section("function accLines(","function exportAccJpg("),ctx);
+const render=()=>vm.runInContext("settingsView()",ctx);
+assert.match(render(),/Nápoje/);assert.match(render(),/\+ Položka/);assert.match(render(),/Hidden/);
+assert.doesNotMatch(render(),/data-a="swdel"/);
+ctx.adm=false;assert.doesNotMatch(render(),/\+ Položka/);assert.match(render(),/PROFILE/);
+const lines=vm.runInContext('JSON.stringify(accLines({o1:{i:"i1",name:"Old",price:2},o2:{i:"i1",name:"New",price:4},o3:{i:"i1",name:"Old",price:2}}))',ctx);
+assert.deepEqual(JSON.parse(lines),[{n:"Old",c:2,s:4},{n:"New",c:1,s:4}]);
+assert.match(script,/it\.show===false\)return/);
+console.log("UI role, hidden item, history pricing, and syntax assertions passed.");

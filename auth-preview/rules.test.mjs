@@ -52,9 +52,35 @@ try{
  await assertFails(write(alice,room+"/ratings/demo/p1",1));
  await env.withSecurityRulesDisabled(async c=>{
   await c.database().ref(room+"/members/alice/active").set(true);
-  await c.database().ref(room+"/app/shared").set({items:{i1:{name:"Test",price:2}},ed:{e1:{pubs:{pub1:{t:1}}}},cans:{c1:{name:"Can"}},cm:{n:1,slots:{s1:true}}});
+  await c.database().ref(room+"/app/shared").set({items:{i1:{name:"Test",price:2}},pubs:{pub1:{name:"Test pub",t:1}},ed:{e1:{year:"2026",n:1,no:1,t:1,pubs:{pub1:{t:1}}}},cans:{c1:{name:"Can"}},cm:{n:1,slots:{s1:true}}});
  });
  const app=room+"/app",order={i:"i1",name:"Test",price:2,t:1};
+ const cat=app+"/shared";
+ const item={name:"Test nový",price:2.5,type:"b",show:false,t:2};
+ await assertFails(write(alice,cat+"/items/i2",item));
+ await assertSucceeds(write(owner,cat+"/items/i2",item));
+ await assertFails(write(alice,app+"/private/p1/orders/hidden",{i:"i2",name:"Test nový",price:2.5,t:2}));
+ await assertSucceeds(write(admin,cat+"/items/i2/price",3.5));
+ await assertFails(write(alice,cat+"/items/i2/price",1));
+ await assertFails(write(owner,cat+"/items/i2/price",-2));
+ await assertFails(write(owner,cat+"/items/i2/ic","not-an-icon"));
+ await assertFails(write(owner,cat+"/items/i2",null));
+ await assertSucceeds(write(owner,cat+"/items/i2/show",true));
+ await assertSucceeds(write(owner,cat+"/pubs/pub2",{name:"Test pub 2",area:"Test",t:2}));
+ await assertFails(write(alice,cat+"/pubs/pub2/name","Fake"));
+ await assertSucceeds(write(owner,cat+"/pubs/pub2/beers/b1",{name:"Test beer",t:1}));
+ await assertFails(write(owner,cat+"/pubs/pub2",null));
+ await assertSucceeds(write(owner,cat+"/cans/c2",{name:"Test can 2",t:2,vol:"500",abv:"4,7"}));
+ await assertFails(write(alice,cat+"/cans/c2/name","Fake"));
+ await assertSucceeds(write(owner,cat+"/ed/e2",{year:"2027",n:1,no:2,t:2,vo:false}));
+ await assertSucceeds(write(admin,cat+"/ed/e2/pubs/pub2",{t:1,beer:"Test beer"}));
+ await assertFails(write(alice,cat+"/ed/e2/pubs/pub2/beer","Fake"));
+ await assertSucceeds(write(alice,cat+"/ed/e2/miss/p1","pub2"));
+ await assertFails(write(bob,cat+"/ed/e2/miss/p1","pub2"));
+ await assertFails(write(alice,cat+"/ed/e2/miss/p1","missing"));
+ await assertSucceeds(write(owner,cat+"/ed/e2/lock",true));
+ await assertFails(write(alice,cat+"/ed/e2/miss/p1",null));
+
  await assertFails(read(dbAnon,app+"/shared"));
  await assertFails(read(outsider,app+"/shared"));
  await assertSucceeds(read(alice,app+"/shared"));
