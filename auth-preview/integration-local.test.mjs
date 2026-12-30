@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {mapPatch} from "./secure-app.mjs";
+import {mapPatch,offlineWriteAllowed} from "./secure-app.mjs";
 const member={profileId:"p1",role:"member"},owner={profileId:"p1",role:"owner"};
 assert.deepEqual(mapPatch({"rt/e1/p1/pivo/p1":4},member,{}),{"shared/rt/e1/p1/pivo/p1":4});
 assert.deepEqual(mapPatch({"cv/s1/p1/chut":2,"cp/p1":true},member,{}),{"shared/cv/s1/p1/chut":2,"shared/cp/p1":true});
@@ -34,3 +34,20 @@ assert.throws(()=>mapPatch({"ed/e1/pubs/p1/beer":"Zmena"},owner,{...catalog,ed:{
 assert.deepEqual(mapPatch({"ed/e1/miss/p1":"p1"},member,catalog),{"shared/ed/e1/miss/p1":"p1"});
 assert.throws(()=>mapPatch({"ed/e1/miss/p2":"p1"},member,catalog));
 console.log("Integrated path, catalog role and validation assertions passed.");
+
+const voting={...catalog,ed:{e1:{...catalog.ed.e1,vo:true}},cm:{slots:{s1:true}}};
+assert.deepEqual(mapPatch({"ballots/e1/p1":{s1:"p1"}},member,voting),{"shared/ballots/e1/p1":{s1:"p1"}});
+assert.throws(()=>mapPatch({"ballots/e1/p1":{s2:"p1"}},member,voting));
+assert.throws(()=>mapPatch({"ballots/e1/p2":{s1:"p1"}},member,voting));
+assert.throws(()=>mapPatch({"ballots/e1/p1":{s1:"p1"}},member,catalog));
+assert.deepEqual(mapPatch({"ca/s1":"c1"},owner,voting),{"answers/s1":"c1"});
+assert.throws(()=>mapPatch({"ca/s1":"c1"},member,voting));
+assert.throws(()=>mapPatch({"ca/s1":"c1"},owner,{...voting,cm:{slots:{s1:true},lock:true}}));
+const photo={d:"data:image/jpeg;base64,AAAA",t:1};
+assert.deepEqual(mapPatch({"photo/e1":photo},owner,voting),{"shared/ed/e1/ph":1,"photos/e1":photo});
+assert.throws(()=>mapPatch({"photo/e1":photo},member,voting));
+assert.equal(offlineWriteAllowed({"ind/p1/orders/o1":null},member),true);
+assert.equal(offlineWriteAllowed({"orders/p2/o1":null},owner),false);
+assert.equal(offlineWriteAllowed({"cm/lock":true},owner),false);
+assert.equal(offlineWriteAllowed({"rt/e1/p1/pivo/p1":3},member),true);
+console.log("Ballot, private answers, photos and offline path assertions passed.");

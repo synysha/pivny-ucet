@@ -15,3 +15,8 @@ const lines=vm.runInContext('JSON.stringify(accLines({o1:{i:"i1",name:"Old",pric
 assert.deepEqual(JSON.parse(lines),[{n:"Old",c:2,s:4},{n:"New",c:1,s:4}]);
 assert.match(script,/it\.show===false\)return/);
 console.log("UI role, hidden item, history pricing, and syntax assertions passed.");
+
+vm.runInContext(section("function emptyD()","var D=emptyD()")+section("function normalRoom(d)","function busy()"),ctx);
+const normalized=vm.runInContext('JSON.stringify(normalRoom({ed:{e1:{n:2}},pubs:{p1:{name:"Test"}},roster:{p1:{name:"Test"}},ballots:{e1:{p1:{s1:"p1",s2:"p1"}}}}))',ctx);
+assert.deepEqual(JSON.parse(normalized).ed.e1.vote,{p1:{p1:true}});
+assert.equal(JSON.parse(normalized).mem.p1.name,"Test");

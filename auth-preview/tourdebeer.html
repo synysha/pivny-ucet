@@ -222,7 +222,7 @@ var LS={g:function(k){try{return localStorage.getItem(k)||""}catch(e){return ""}
 var DB_URL="https://pivny-ucet-test-default-rtdb.europe-west1.firebasedatabase.app",db=DB_URL,room="test";
 var DEF={i1:{name:"Pivo 0,5 l",price:2,type:"b"},i2:{name:"Pivo 0,3 l",price:1.5,type:"b"},i3:{name:"Vodka 4 cl",price:2,type:"l"},i4:{name:"Rum 4 cl",price:2.5,type:"l"},i5:{name:"Borovička 4 cl",price:2,type:"l"},i6:{name:"Fernet 4 cl",price:2.5,type:"l"}};
 var DEV="";
-function emptyD(){return{items:{},people:{},orders:{},pubs:{},mem:{},ed:{},rt:{},meta:{},ind:{},hist:{},cans:{},cr:{},cs:{},cp:{},cv:{},cm:{},ct:{},ca:{}}}
+function emptyD(){return{items:{},people:{},orders:{},pubs:{},mem:{},ed:{},rt:{},meta:{},ind:{},hist:{},cans:{},cr:{},cs:{},cp:{},cv:{},cm:{},ct:{},ca:{},ballots:{},roster:{}}}
 var D=emptyD(),last="",online=false,tab="acc",tsub="rate",ssub="prof",stsc="all",eid="",as="",openO={},openP=null,newEd=false,seeded2=false,seeded3=false,seeded4=false,seeded5=false,seeded6=false,seeded7=false,seeded8=false,seeded9=false,seeded10=false,seeded11=false,seeded12=false,seeded13=false,seeded14=false,amsg="",acsub=(function(){try{return (function(v){return v==="ind"||v==="his"?v:"grp"})(localStorage.getItem("acsub"))}catch(e){return "grp"}})(),hsub="g",openH={},pagerIdx=0,pagerNames=[],pickIco=null,open=null,armed=null,seeded=false,msg="";
 var app=document.getElementById("app");
 function clean(v){return String(v||"").toLowerCase().replace(/[^a-z0-9_-]/g,"")}
@@ -238,13 +238,13 @@ function readPath(root,path){var v=path.split("/").reduce(function(v,k){return v
 function equalJSON(a,b){if(a===b)return true;if(!a||!b||typeof a!=="object"||typeof b!=="object")return false;var ak=Object.keys(a),bk=Object.keys(b);return ak.length===bk.length&&ak.every(function(k){return Object.prototype.hasOwnProperty.call(b,k)&&equalJSON(a[k],b[k])})}
 function applyPatch(root,obj){Object.keys(obj).forEach(function(p){var a=p.split("/"),o=root;for(var i=0;i<a.length-1;i++){if(!o[a[i]]||typeof o[a[i]]!=="object")o[a[i]]={};o=o[a[i]]}var l=a[a.length-1];if(obj[p]===null)delete o[l];else o[l]=copyJSON(obj[p]);for(var j=a.length-1;j>0;j--){var parent=root;for(var k=0;k<j-1;k++)parent=parent[a[k]];var child=parent[a[j-1]];if(child&&typeof child==="object"&&!Object.keys(child).length)delete parent[a[j-1]];else break}})}
 
-function normalRoom(d){var n=emptyD();Object.keys(n).forEach(function(k){n[k]=d&&d[k]||{}});return n}
+function normalRoom(d){var n=emptyD();Object.keys(n).forEach(function(k){n[k]=d&&d[k]||{}});Object.keys(n.roster).forEach(function(k){n.mem[k]=n.roster[k]});Object.keys(n.ed).forEach(function(e){var E=n.ed[e],votes={};Object.keys(n.ballots[e]||{}).forEach(function(p){var v={};Object.values(n.ballots[e][p]||{}).slice(0,E.n||12).forEach(function(id){if(n.pubs[id]&&!n.pubs[id].closed)v[id]=true});votes[p]=v});E.vote=votes});return n}
 function busy(){var a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="SELECT")}
-function status(){var el=document.getElementById("st");if(!el)return;el.className="chip "+(online&&!pending&&!syncWarning?"on":"off");el.textContent=syncWarning||(!online?"Test · bez internetu":pending?"Test · ukladám "+pending:"Test · pripojené")}
+function status(){var el=document.getElementById("st");if(!el)return;el.className="chip "+(online&&!pending&&!syncWarning?"on":"off");el.textContent=syncWarning||(!online?"Test · bez internetu"+(pending?" · čaká "+pending:""):pending?"Test · ukladám "+pending:"Test · pripojené")}
 function poll(){}
 function restoreRoom(){}
 function stage(obj,repaint,defer){
- if(!secureSession||!secureBridge||!online){alert("Testovacia verzia vyžaduje overený profil a internet.");return false}
+ if(!secureSession||!secureBridge){alert("Najprv sa prihlás.");return false}
  if(!Object.keys(obj).length)return true;
  var promise;try{promise=secureBridge.write(obj)}catch(e){alert(e.message||"Táto funkcia zatiaľ nie je povolená v testovacej verzii.");if(repaint)render();return false}
  pending++;syncWarning="";applyPatch(D,obj);D=normalRoom(D);if(repaint)render();status();
@@ -261,12 +261,12 @@ function demoSeed(){
  p.cm={n:3,ok:true,slots:{s1:true,s2:true,s3:true}};p.mem={};p.mem[DEV]={name:secureSession.name,t:t};W(p)
 }
 function secureSnapshot(state){
- if(!state||!state.session){secureSession=null;DEV="";D=emptyD();online=false;secureMessage=state&&state.message||"Prihlás sa cez Google.";render();return}
- var changed=!secureSession||secureSession.uid!==state.session.uid;secureSession=state.session;DEV=state.session.profileId;online=state.connected;
- D=normalRoom(state.shared);D.mem[DEV]={name:secureSession.name,t:1};D.ind[DEV]=state.privateData||{};
+ if(!state||!state.session){PH={};photoEpoch++;answersReady=false;secureSession=null;DEV="";D=emptyD();online=false;secureMessage=state&&state.message||"Prihlás sa cez Google.";render();return}
+ var changed=!secureSession||secureSession.uid!==state.session.uid||secureSession.profileId!==state.session.profileId;secureSession=state.session;DEV=state.session.profileId;online=state.connected;
+ D=normalRoom(JSON.parse(JSON.stringify(state.shared||{})));D.ca=state.answers||{};answersReady=state.answersReady;D.mem[DEV]={name:secureSession.name,t:1};D.ind[DEV]=state.privateData||{};
  D.hist={};var gh=(state.shared||{}).groupHistory||{};Object.keys(gh).forEach(function(p){Object.keys(gh[p]||{}).forEach(function(k){D.hist["g_"+p+"_"+k]=gh[p][k]})});
  var ih=(state.privateData||{}).history||{};Object.keys(ih).forEach(function(k){D.hist["i_"+k]=ih[k]});
- if(changed){tab="tdb";tsub="rate";acsub="grp";ssub="prof";pagerIdx=0}
+ if(changed){PH={};photoEpoch++;tab="tdb";tsub="rate";acsub="grp";ssub="prof";pagerIdx=0}
  if(!busy()||changed)render();else status()
 }
 var SEED=[["Woodstock Bojnice","Bojnice",["Baník 12","Starigáň 10"]],["Slávia","Bojnice",["Bažant 12","Plzeň 12"]],["Panský pivovar","Bojnice",["Prepelica 12","Sokol 11","Výr 10"]],["Kofíčko","Bojnice",["Rohozec 11"]],["Kozlovna","Bojnická cesta",["Plzeň 12","Kozel tank 11"]],["Top Café","Bojnická cesta",["Plzeň"]],["Trezor","Bojnická cesta",["Radegast","Plzeň 12"]],["Septima","Bojnická cesta",["Svijany"]],["Pod Orechom","Bojnická cesta",["Plzeň 12","Budvar 11","Starigáň 10"]],["Woodstock PD","Mesto",["Radegast 12","Martins 11","Cierna hora 10","Chotebor 10"]],["Best Pub","Necpaly",["Corgoň tank","Radegast"]],["U Lacku","Necpaly",["Radegast 12","Plzeň 12"]],["Piano","Sever",["Plzeň","Šariš Unikát 11"]],["Prievidzká piváreň","Sever",["Radegast tank","Plzeň","Kozel","Šariš Unikát 11"]],["Camelot","Sídlisko",["Galgenberg 12","Galgenberg 10"]],["Kaleráb 2.0","Sídlisko",["Primátor 11","Tchyne"]],["Sedma","Sídlisko",["Radegast 12"]],["Miki bar","Zábník",["Plzeň tank 12"]],["Central pub","Zábník",["Bradáč 12","Bažant 12","Krušovice 10"]],["Golem pub","Zábník",["Plzeň 12","Radegast 12","Ratar 11","Radegast 10"]],["Edgars","Zapotoky",["Bradáč"]],["Paputchka","Zapotoky",["Budvar 12"]],["Killer pub","Zapotoky",["Holba 11"]],["Osma","Zapotoky",["Radegast 12","Sariš"]],["Q Pub","Zapotoky",["Radegast 12"]],["Papuča","Zapotoky",["Sariš","Kozel"]],["Tehelna","Zapotoky",["Bažant 12","Radegast 12","Plzeň 12","Saris unikát 11"]],["Valhala","Zapotoky",["Svijany 12","Budvar 11"]],["Tramtária","Zapotoky",["Svijany Rytir 12","Svijany Maz 11"]],["Barack","Zapotoky",["Urpiner 12","Urpiner 10"]],["U Kmotra","Zapotoky",["Radegast 12","Martins 12","Svijany 11"]]];
@@ -843,14 +843,14 @@ function allView(){
  return '<div class="log">Všetky ročníky dokopy. Známky ako v škole: 1 je najlepšia, 5 najhoršia. Ø krčmy je priemer z piva, krčmy a obsluhy. Rovnaké piva z rôznych krčiem sú zlúčené a spriemerované.</div>'+'<div class="pgr"><button data-a="pgprev" aria-label="Predošlá tabuľka" class="action-icon">'+actionIcon("left")+'</button><span id="pgind">'+(pagerIdx+1)+' / 2 · '+pagerNames[pagerIdx]+'</span><button data-a="pgnext" aria-label="Ďalšia tabuľka" class="action-icon">'+actionIcon("right")+'</button></div><div id="pager" class="pager">'+tb("Krčmy",pl,"Krčma")+tb("Piva",bl,"Pivo")+'</div>'}
 function voteCard(E,e){
  var adm=isAdmin();
- if(!E.vo)return "";
+ if(!E.vo)return adm&&!E.lock?'<div class="row"><button data-a="votetog" data-e="'+e+'">Spustiť hlasovanie</button></div>':"";
  var V={},voters=0;
  Object.keys(E.vote||{}).forEach(function(m){if(!D.mem[m])return;var ps=Object.keys(E.vote[m]||{});if(ps.length)voters++;ps.forEach(function(p){V[p]=(V[p]||0)+1})});
  var my=(E.vote||{})[who()]||{},ids=Object.keys(D.pubs).filter(function(id){return !D.pubs[id].closed}).sort(function(a,b){return (V[b]||0)-(V[a]||0)||D.pubs[a].name.localeCompare(D.pubs[b].name,"sk")});
  var nmax=E.n||12,mine=Object.keys(my).length,tot=0;Object.keys(V).forEach(function(p){tot+=V[p]});
  var h='<div class="card"><div class="ct">Hlasovanie o krčmách<span>hlasovalo '+voters+'</span></div><div class="log">Vybraté '+mine+' / '+nmax+'. Hlasovať môžeš najviac za '+nmax+' krčiem, koľko ich bude v ročníku.</div>';
  ids.forEach(function(id){var P=D.pubs[id];h+='<div class="li"><label class="chk" style="flex:1;margin:0"><input type="checkbox" data-f="vote" data-e="'+e+'" data-id="'+id+'"'+(my[id]?' checked':'')+(E.lock||(!my[id]&&mine>=nmax)?' disabled':'')+'><span>'+esc(P.name)+(P.area?'<small class="ar">'+esc(P.area)+'</small>':'')+'</span></label><b>'+(V[id]||0)+'</b></div>'});
- if(adm)h+='<div class="row"><button class="pri" data-a="votecfm" data-e="'+e+'"'+(tot?'':' disabled')+'>'+(armed==="vc"+e?'Naozaj? Do ročníka pôjde top '+nmax:'Potvrdiť hlasovanie')+'</button></div>';
+ if(adm&&!E.lock)h+='<div class="row"><button class="pri" data-a="votecfm" data-e="'+e+'"'+(tot?'':' disabled')+'>'+(armed==="vc"+e?'Naozaj? Do ročníka pôjde top '+nmax:'Potvrdiť hlasovanie')+'</button></div>';
  return h+'</div>'}
 var CANDB=[["Zlatý Bažant 10° svetlé výčapné","Zlatý Bažant","Heineken Slovensko","Svetlé výčapné","10°","","500","Slovensko"],["Zlatý Bažant 12° svetlý ležiak","Zlatý Bažant","Heineken Slovensko","Svetlý ležiak","12°","4,7","500","Slovensko"],["Zlatý Bažant ´73","Zlatý Bažant","Heineken Slovensko","Svetlý ležiak","","","500","Slovensko"],["Zlatý Bažant tmavé výčapné","Zlatý Bažant","Heineken Slovensko","Tmavé výčapné","","","500","Slovensko"],["Corgoň 10° svetlé výčapné","Corgoň","Heineken Slovensko","Svetlé výčapné","10°","3,8","550","Slovensko"],["Corgoň 12° svetlý ležiak","Corgoň","Heineken Slovensko","Svetlý ležiak","12°","","550","Slovensko"],["Šariš Iskrivá 10°","Šariš","Plzeňský Prazdroj Slovensko","Svetlé výčapné","10°","","500","Slovensko"],["Šariš Žiarivá 12°","Šariš","Plzeňský Prazdroj Slovensko","Svetlý ležiak","12°","","500","Slovensko"],["Šariš tmavý ležiak","Šariš","Plzeňský Prazdroj Slovensko","Tmavý ležiak","","","500","Slovensko"],["Urpiner Classic 10°","Urpiner","Banskobystrický pivovar","Svetlé výčapné","10°","","500","Slovensko"],["Urpiner Premium 12°","Urpiner","Banskobystrický pivovar","Svetlý ležiak","12°","","500","Slovensko"],["Urpiner IPL 13°","Urpiner","Banskobystrický pivovar","India Pale Lager","13°","","500","Slovensko"],["Urpiner špeciálny ležiak 14°","Urpiner","Banskobystrický pivovar","Špeciálny svetlý ležiak","14°","","500","Slovensko"],["Urpiner Exclusive 16°","Urpiner","Banskobystrický pivovar","Špeciálny svetlý ležiak","16°","","500","Slovensko"],["Urpiner Dark 11°","Urpiner","Banskobystrický pivovar","Tmavý ležiak","11°","","500","Slovensko"],["Steiger 10° svetlé výčapné","Steiger","Pivovar Steiger","Svetlé výčapné","10°","","500","Slovensko"],["Steiger 12° svetlý ležiak","Steiger","Pivovar Steiger","Svetlý ležiak","12°","","500","Slovensko"],["Bradáč Slobodné pivo","Bradáč","Pivovar Bradáč","Svetlé pivo","","","500","Slovensko"],["Urpín 93 11°","Urpín","Pivovar Urpín","Svetlé výčapné/ležiak","11°","","500","Slovensko"],["Kelt 10° svetlé výčapné","Kelt","Heineken Slovensko","Svetlé výčapné","10°","","500","Slovensko"],["Smädný Mních konzumné svetlé","Smädný Mních","Plzeňský Prazdroj Slovensko","Svetlé konzumné","","","550","Slovensko"],["Rastinger konzumné svetlé","Rastinger","Rastinger","Svetlé konzumné","","","500","Slovensko"],["Rastinger špeciálny ležiak","Rastinger","Rastinger","Špeciálny ležiak","","","500","Slovensko"],["Krušovice Královský originál 10°","Krušovice","Heineken ČR","Svetlé výčapné","10°","","500","Česko"],["Krušovice Královský ležák 12°","Krušovice","Heineken ČR","Svetlý ležiak","12°","","500","Česko"],["Krušovice Bohém","Krušovice","Heineken ČR","Svetlý ležiak","","","500","Česko"],["Kozel 10° svetlé","Velkopopovický Kozel","Plzeňský Prazdroj","Svetlé výčapné","10°","","500","Česko"],["Kozel 11° svetlé","Velkopopovický Kozel","Plzeňský Prazdroj","Svetlý ležiak","11°","","500","Česko"],["Kozel 12° svetlé","Velkopopovický Kozel","Plzeňský Prazdroj","Svetlý ležiak","12°","","500","Česko"],["Budvar Výčepní svetlé","Budvar","Budějovický Budvar","Svetlé výčapné","","","500","Česko"],["Budvar Original svetlý ležiak","Budvar","Budějovický Budvar","Svetlý ležiak","","","500","Česko"],["Gambrinus Originál 10°","Gambrinus","Plzeňský Prazdroj","Svetlé výčapné","10°","4,3","500","Česko"],["Gambrinus Plná 12°","Gambrinus","Plzeňský Prazdroj","Svetlý ležiak","12°","","500","Česko"],["Radegast Rázná 10°","Radegast","Plzeňský Prazdroj","Svetlé výčapné","10°","","500","Česko"],["Radegast Ryze hořká 12°","Radegast","Plzeňský Prazdroj","Svetlý ležiak","12°","5,1","500","Česko"],["Radegast Ratar","Radegast","Plzeňský Prazdroj","Svetlý ležiak","","4,3","500","Česko"],["Staropramen Smíchov","Staropramen","Pivovary Staropramen","Svetlé výčapné","","4,0","500","Česko"],["Staropramen Jedenáctka 11°","Staropramen","Pivovary Staropramen","Svetlý ležiak","11°","","500","Česko"],["Staropramen Premium","Staropramen","Pivovary Staropramen","Svetlý ležiak","","","500","Česko"],["Starobrno 10°","Starobrno","Heineken ČR","Svetlé výčapné","10°","","500","Česko"],["Pilsner Urquell","Pilsner Urquell","Plzeňský Prazdroj","Svetlý ležiak","","","500","Česko"],["Svijanský Máz","Svijany","Pivovar Svijany","Svetlý ležiak","","","500","Česko"],["Ostravar Černá Barbora","Ostravar","Pivovary Staropramen","Tmavé pivo","","","500","Česko"],["Heineken svetlý ležiak","Heineken","Heineken","Svetlý ležiak","","","500","Holandsko"],["Stella Artois","Stella Artois","AB InBev","Svetlý ležiak","","","500","Belgicko"],["Tucher svetlé kvasinkové pšeničné","Tucher","Tucher Bräu","Pšeničné pivo","","","500","Nemecko"],["Volfas Engelman IPA","Volfas Engelman","Volfas Engelman","IPA","","","568","Litva"],["Volfas Engelman APA","Volfas Engelman","Volfas Engelman","APA","","","568","Litva"],["Volfas Engelman Baltic Porter","Volfas Engelman","Volfas Engelman","Baltic Porter","","","568","Litva"],["Harboe Premium Bear Xtra Strong","Harboe","Harboes Bryggeri","Silné svetlé pivo","","","500","Dánsko"],["Harboe Premium Bear IPA","Harboe","Harboes Bryggeri","IPA","","","500","Dánsko"],["Harboe Gold Premium Lager","Harboe","Harboes Bryggeri","Svetlý ležiak","","","500","Dánsko"],["Pragus svetlý ležiak","Pragus","Pragus","Svetlý ležiak","","","500","Česko"],["Unikát slovenský ležiak","Unikát","Unikát","Svetlý ležiak","","","500","Slovensko"],["ARGUS Original Pils 10°","Argus","Lidl – privátna značka","Svetlé výčapné","10°","4,8","500","Nemecko / značka Lidl"],["Budvar 10°","Budvar","Budějovický Budvar","Svetlé výčapné","10°","5,0","500","Česko"],["Bruncvík svetlé pivo","Bruncvík","Kaufland – privátna značka","Svetlé pivo","","3,9","500","Česko"]];
 function canFrom(r,t){var c={name:r[0],t:t};if(r[6])c.vol=String(r[6]);if(r[5])c.abv=String(r[5]);return c}
@@ -899,11 +899,11 @@ function slotCard(k,rt,I){var sl="s"+k,lk=I.lk,ans=(D.ca||{})[sl],rev=lk&&ans&&D
   for(var g=1;g<=5;g++)h+='<button data-a="crate" data-id="'+sl+'" data-k="'+kd+'" data-v="'+g+'" class="g'+g+(g===own?' on':'')+'" aria-label="Známka '+g+' z 5"'+(rt&&!lk?'':' disabled')+'>'+g+'</button>';
   h+='</div><div class="rmc'+(own?' g'+own+'t':' hint')+'">'+(own?GL[own]:'')+'</div></div>'});
  h+='<div class="rm"><div class="rmh"><span>Tip</span><small>'+(rev?(gs&&gs===ans?'✓ uhádnuté':(gs?'✗ nesprávne':'bez tipu')):'aká je to plechovka?')+'</small></div><select data-f="ctip" data-s="'+sl+'"'+(rt&&!lk?'':' disabled')+'>'+cOpts(gs)+'</select>'+(rev?'<div class="rmc g1t">Správne: '+esc(cName(ans))+'</div>':'')+'</div>';
- if(I.adm)h+='<div class="rm"><div class="rmh"><span>Správna odpoveď (admin)</span></div><select data-f="cansw" data-s="'+sl+'">'+cOpts(ans||"")+'</select></div>';
+ if(I.adm&&!lk&&answersReady)h+='<div class="rm"><div class="rmh"><span>Správna odpoveď (admin)</span></div><select data-f="cansw" data-s="'+sl+'">'+cOpts(ans||"")+'</select></div>';
  return h+'</div>'}
 function cansRate(I){
  var cm=I.cm,lk=I.lk,n=I.n,parts=I.parts,rt=cRater(),h='';
- if(!cm.ok&&!lk)h+='<div class="card"><div class="ct">Plechovky</div><div class="rt"><span class="rl">Počet plechoviek</span><input class="nn" inputmode="numeric" data-f="cmn" value="'+(n||"")+'" placeholder="napr. 5" aria-label="Počet plechoviek"><button class="pri" data-a="cmok">OK</button></div></div>';
+ if(I.adm&&!cm.ok&&!lk)h+='<div class="card"><div class="ct">Plechovky</div><div class="rt"><span class="rl">Počet plechoviek</span><input class="nn" inputmode="numeric" data-f="cmn" value="'+(n||"")+'" placeholder="napr. 5" aria-label="Počet plechoviek"><button class="pri" data-a="cmok">OK</button></div></div>';
  else if(lk)h+='<div class="log" style="margin:0 0 10px">🔒 Hodnotenie plechoviek je zamknuté.</div>';
  if(!n)return h+'<div class="card empty">Zadaj počet plechoviek, ktoré budete hodnotiť.</div>';
  var names=[];for(var k=1;k<=n;k++)names.push("Plechovka "+k);
@@ -915,7 +915,7 @@ function cansRate(I){
  h+='</div>';
  if(I.adm&&!lk)h+='<div class="row"><button data-a="cmlock">🔒 Zamknúť</button>'+(cm.ok?'<button data-a="cmedit">Zmeniť počet</button>':'')+'</div>';
  h+='<div class="row"><button class="action-icon" title="Export do Excelu" aria-label="Export do Excelu" data-a="cexport">'+actionIcon("download")+' Excel</button></div>'+(xMsg?'<div class="log danger">'+esc(xMsg)+'</div>':'');
- return h}
+ return h+photoCard(cm,"cans")}
 function cansRows(I){var rows=[];for(var k=1;k<=I.n;k++){var sl="s"+k,ch=cVals(sl,"chut"),dz=cVals(sl,"dizajn"),all=ch.concat(dz),ans=(D.ca||{})[sl];rows.push({k:k,name:ans&&D.cans[ans]?D.cans[ans].name:"",abv:ans&&D.cans[ans]?(D.cans[ans].abv||""):"",ch:ch.length?avgs(ch):null,dz:dz.length?avgs(dz):null,a:all.length?avgs(all):null,n:Math.max(ch.length,dz.length)})}return rows}
 function cansTot(I){
  if(!I.n)return '<div class="card empty">Zatiaľ nie je zadaný počet plechoviek.</div>';
@@ -961,7 +961,7 @@ function tdbView(){
  var E=D.ed[e],w=who(),picked=byT(E.pubs||{}),n=E.n||12;
  h+='<div class="log"><b>'+(E.no?E.no+". ročník":"Ročník")+'</b> · '+esc(E.year)+(E.date?' · '+esc(E.date):'')+(E.lock?' · 🔒 uzavretý':'')+'</div>';
  if(!D.mem[DEV])h+=nameCard();
- // Voting is deferred until the server can enforce the selection limit.
+ h+=voteCard(E,e);
  if(isAdmin()&&!E.lock&&!edPast(E)){
  var free=pubsSorted(Object.keys(D.pubs).filter(function(id){return !(E.pubs||{})[id]&&!D.pubs[id].closed}));
  h+='<div class="card"><div class="ct">Vybrané krčmy<span>'+picked.length+'/'+n+'</span></div><div class="add"><select id="psel"><option value="">vyber krčmu zo zoznamu</option>'+free.map(function(id){var P=D.pubs[id];return '<option value="'+id+'">'+esc(P.name)+(P.area?' ('+esc(P.area)+')':'')+'</option>'}).join("")+'</select><button class="pri" data-a="pick" data-e="'+e+'"'+(picked.length>=n?' disabled':'')+'>Pridať</button></div>';
@@ -1977,32 +1977,28 @@ document.addEventListener("click",function(e){
  var r=e.target.closest&&e.target.closest(".mrow[data-m]");if(!r||e.target.closest("button,label,.swa"))return;
  var id=r.dataset.m,n=Date.now();if(lastTap.id===id&&n-lastTap.t<420){lastTap={id:"",t:0};try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}catch(x){}DEV=id;LS.s("dev",id);as="";armed=null;render();return}lastTap={id:id,t:n}},true);
 document.addEventListener("contextmenu",function(e){if(DR&&DR.on)e.preventDefault()});
-var PH={},phMsg="",phBig=false;
-function phUrl(e){return db+"/photos/"+room+"/"+e+".json"}
-function phLoad(){}
-function phUpload(inp){var e=inp.dataset.e,f=inp.files&&inp.files[0];inp.value="";if(!f||!(e==="cans"?D.cm:D.ed[e]))return;if(!online){alert("Fotky vyžadujú internet.");return;}
- phMsg="Nahrávam fotku…";render();var url=URL.createObjectURL(f),im=new Image();
- im.onload=function(){var M=1280,sc=Math.min(1,M/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);var d=cv.toDataURL("image/jpeg",.8),t=Date.now();
-  fetch(phUrl(e),{method:"PUT",body:JSON.stringify({d:d,t:t})}).then(function(r){if(!r.ok)throw new Error(r.status);PH[e]={d:d,t:t};phMsg="";var o={};o[(e==="cans"?"cm/ph":"ed/"+e+"/ph")]=t;W(o)}).catch(function(x){phMsg="Fotku sa nepodarilo uložiť ("+x.message+"). Skontroluj pravidlá databázy.";render()})};
- im.onerror=function(){URL.revokeObjectURL(url);phMsg="Obrázok sa nepodarilo načítať.";render()};im.src=url}
-function photoCard(E,e){var c=PH[e],adm=isAdmin(),inp='<input type="file" accept="image/*" id="phf" data-f="phf" data-e="'+e+'" hidden>',h='<div class="phc">';
- if(!E.ph){h+='<div class="row"><button data-a="phpick">📷 Pridať fotku</button></div>'+inp}
- else if(c&&c!=="l"){h+='<img class="phi'+(phBig?' big':'')+'" data-a="phbig" src="'+c.d+'" alt="Fotka ročníka">'+(adm?'<div class="row" style="margin-top:8px"><button data-a="phpick">Vymeniť fotku</button><button class="danger" data-a="phdel" data-e="'+e+'">'+(armed==="phd"+e?'Naozaj odstrániť?':'Odstrániť')+'</button></div>'+inp:'')}
- else if(c===null){h+='<div class="log">Fotku sa nepodarilo načítať.</div>'}
- else h+='<div class="log">Načítavam fotku…</div>';
- if(phMsg)h+='<div class="log">'+esc(phMsg)+'</div>';
- return h+'</div>'}
-var adminActions=new Set(["addi","icopick","icoset","addpub","pubtog","addbeer","pickpos","savepos","cancelpos","geoone","geoall","canadd","cano","newed","mked","pick","lock"]);
-var allowedActions=new Set(["sc","exportx","exportp","exportcl","mc","mroute","mapjpg","addi","icopick","icoset","addpub","pubtog","addbeer","pickpos","savepos","cancelpos","geoone","geoall","canadd","cano","newed","mked","pick","lock","nav","seg","ed","pgprev","pgnext","pgjump","rate","crate","oth","ibuy","iundo","accjpg","cexport","lockeds","lockcans","cmlock","unlocktest","seedtest","securelogout","addp","tog","buy","undo","paid","ipaid","paidall","hday"]);
+var PH={},phMsg="",phBig=false,photoEpoch=0,answersReady=false;
+function photoSlot(e){return e==="cans"?D.cm:D.ed[e]}
+function phLoad(){var el=document.querySelector("[data-photo]");if(!el||!online||!secureBridge)return;var e=el.dataset.photo,E=photoSlot(e);if(!E||!E.ph)return;var c=PH[e];if(c&&c.t===E.ph)return;var epoch=photoEpoch,t=E.ph;PH[e]={t:t,loading:true};secureBridge.readPhoto(e).then(function(v){if(epoch!==photoEpoch)return;PH[e]=v&&v.t===t?v:{t:t,error:true};if(!busy())render()}).catch(function(){if(epoch===photoEpoch){PH[e]={t:t,error:true};if(!busy())render()}})}
+function phUpload(inp){var e=inp.dataset.e,f=inp.files&&inp.files[0];inp.value="";if(!f||!photoSlot(e)||!isAdmin()||!online)return;if(f.size>20000000){alert("Maximálne 20 MB.");return}var epoch=photoEpoch,url=URL.createObjectURL(f),im=new Image();phMsg="Nahrávam fotku…";render();
+ im.onload=function(){URL.revokeObjectURL(url);if(epoch!==photoEpoch)return;try{var sc=Math.min(1,1280/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(im.width*sc));cv.height=Math.max(1,Math.round(im.height*sc));cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);var d=cv.toDataURL("image/jpeg",.8);if(d.length>850000)d=cv.toDataURL("image/jpeg",.5);if(d.length>850000)throw Error("Fotka je príliš veľká.");phWrite(e,{d:d,t:Date.now()})}catch(x){phMsg=x.message;render()}};
+ im.onerror=function(){URL.revokeObjectURL(url);if(epoch===photoEpoch){phMsg="Obrázok sa nepodarilo načítať.";render()}};im.src=url}
+function phWrite(e,v){if(!online||!isAdmin()||!secureBridge)return;var o={},epoch=photoEpoch;o["photo/"+e]=v;try{var p=secureBridge.write(o);pending++;p.then(function(){if(epoch!==photoEpoch)return;PH[e]=v;phMsg="";render()}).catch(function(){if(epoch===photoEpoch){phMsg="Fotku sa nepodarilo uložiť.";render()}}).finally(function(){pending=Math.max(0,pending-1);status()})}catch(x){phMsg=x.message;render()}}
+function photoCard(E,e){var c=PH[e],adm=isAdmin(),inp='<input type="file" accept="image/*" id="phf" data-f="phf" data-e="'+e+'" hidden>',h='<div class="phc" data-photo="'+e+'">';
+ if(E.ph){if(c&&c.t===E.ph&&c.d)h+='<img class="phi'+(phBig?' big':'')+'" data-a="phbig" src="'+esc(c.d)+'" alt="Fotka">';else h+='<div class="log">'+(c&&c.error?"Fotku sa nepodarilo načítať.":"Načítavam fotku…")+'</div>'}
+ if(adm)h+='<div class="row"><button data-a="phpick">'+(E.ph?"Vymeniť fotku":"📷 Pridať fotku")+'</button>'+(E.ph?'<button class="danger" data-a="phdel" data-e="'+e+'">Odstrániť</button>':'')+'</div>'+inp;
+ if(phMsg)h+='<div class="log">'+esc(phMsg)+'</div>';return h+'</div>'}
+var adminActions=new Set(["addi","icopick","icoset","addpub","pubtog","addbeer","pickpos","savepos","cancelpos","geoone","geoall","canadd","cano","newed","mked","pick","lock","votetog","votecfm","cmok","cmedit","phpick","phdel"]);
+var allowedActions=new Set(["sc","exportx","exportp","exportcl","mc","mroute","mapjpg","addi","icopick","icoset","addpub","pubtog","addbeer","pickpos","savepos","cancelpos","geoone","geoall","canadd","cano","newed","mked","pick","lock","nav","seg","ed","pgprev","pgnext","pgjump","rate","crate","oth","ibuy","iundo","accjpg","cexport","lockeds","lockcans","cmlock","unlocktest","seedtest","securelogout","addp","tog","buy","undo","paid","ipaid","paidall","hday","votetog","votecfm","cmok","cmedit","phpick","phdel","phbig"]);
 function render(){if(DR&&DR.on)return;swOpen=null;
  var nav=document.querySelector("nav");if(!secureSession){if(nav)nav.style.display="none";app.innerHTML='<div class="head"><h1>TourDeBeer – test</h1></div><div class="card"><div class="log">'+esc(secureMessage)+'</div><a href="./index.html" style="color:inherit">Prejsť na Google prihlásenie</a></div>';return}if(nav)nav.style.display="";
  var ready=db&&room;if(ready)syncUrl();
  Array.prototype.forEach.call(document.querySelectorAll("nav [data-t]"),function(n){n.classList.toggle("on",n.dataset.t===tab)});
  if(mapEl&&mapEl.parentNode)mapEl.parentNode.removeChild(mapEl);
  var chs=Array.prototype.map.call(document.querySelectorAll(".chips"),function(c){return c.scrollLeft});
- app.innerHTML='<div class="log" style="text-align:center;color:#e8c07c">TEST · len skúšobné údaje, online režim</div>'+(tab==="acc"?accView():tab==="set"?settingsView():tdbView());
+ app.innerHTML='<div class="log" style="text-align:center;color:#e8c07c">TEST · len skúšobné údaje</div>'+(tab==="acc"?accView():tab==="set"?settingsView():tdbView());
  Array.prototype.forEach.call(app.querySelectorAll("[data-a]"),function(el){if(!allowedActions.has(el.dataset.a)||adminActions.has(el.dataset.a)&&!isAdmin())el.hidden=true});
- Array.prototype.forEach.call(app.querySelectorAll("input,select"),function(el){if(el.id==="accountPlace"){if(acsub==="grp"&&!isAdmin())el.disabled=true}else if(el.id!=="np"&&el.dataset.f!=="ctip"&&el.dataset.sel!=="miss"&&!(isAdmin()&&(["pn","pa","bn","canq","nno","ney","nen","ned","psel"].includes(el.id)||["name","price","ishow","pclosed","pname","parea","bname","btap","cname","cvol","cabv","en","ppos"].includes(el.dataset.f)||el.dataset.sel==="beer")))el.disabled=true;});
+ Array.prototype.forEach.call(app.querySelectorAll("input,select"),function(el){if(el.id==="accountPlace"){if(acsub==="grp"&&!isAdmin())el.disabled=true}else if(el.id!=="np"&&el.dataset.f!=="ctip"&&el.dataset.f!=="vote"&&el.dataset.sel!=="miss"&&!(isAdmin()&&(["pn","pa","bn","canq","nno","ney","nen","ned","psel"].includes(el.id)||["name","price","ishow","pclosed","pname","parea","bname","btap","cname","cvol","cabv","en","ppos","cansw","cmn","phf"].includes(el.dataset.f)||el.dataset.sel==="beer")))el.disabled=true;});
  Array.prototype.forEach.call(app.querySelectorAll("button[hidden]"),function(el){el.style.display="none"});
  Array.prototype.forEach.call(document.querySelectorAll(".chips"),function(c,i){if(chs[i])c.scrollLeft=chs[i]});
  status();
@@ -2017,7 +2013,7 @@ document.addEventListener("click",function(e){
  if(!secureSession||!allowedActions.has(a)||adminActions.has(a)&&!isAdmin())return;
  if(a==="securelogout"){if(pending){alert("Počkaj na dokončenie zápisu.");return}secureBridge.logout();return}
  if(a==="seedtest"){demoSeed();return}
- if(a==="unlocktest"){if(!isAdmin())return;Object.keys(D.ed).forEach(function(k){if(D.ed[k].lock)o["ed/"+k+"/lock"]=false});if(D.cm.lock)o["cm/lock"]=false;W(o);return}
+ if(a==="unlocktest"){if(!isAdmin())return;Object.keys(D.ed).forEach(function(k){if(D.ed[k].lock)o["ed/"+k+"/lock"]=false});if(D.cm.lock&&confirm("Správne odpovede už mohli byť zobrazené. Odomknutie ich nezneznámi. Pokračovať?"))o["cm/lock"]=false;W(o);return}
 
 
  if(a!=="buy"&&a!=="ibuy")flushTap();
@@ -2077,11 +2073,11 @@ document.addEventListener("click",function(e){
  else if(a==="newed"){newEd=!newEd;render();return}
  else if(a==="mked"){var yr=document.getElementById("ney").value.trim(),cn=parseInt(document.getElementById("nen").value,10);if(!/^\d{4}$/.test(yr)){alert("Zadaj rok štyrmi číslicami.");return}var neid=uid();o["ed/"+neid]={year:yr,n:(cn>=1&&cn<=40)?cn:12,no:parseInt(document.getElementById("nno").value,10)||nextNo(),vo:false,t:now};var dv=document.getElementById("ned").value;if(dv){var dp=dv.split("-");o["ed/"+neid].date=parseInt(dp[2],10)+". "+parseInt(dp[1],10)+". "+dp[0]}eid=neid;newEd=false}
  else if(a==="deled"){var de=b.dataset.e;if(armed==="ed"+de){o["ed/"+de]=null;o["rt/"+de]=null;eid="";armed=null}else{armed="ed"+de;render();return}}
- else if(a==="votetog"){if(!isAdmin())return;var vg=D.ed[b.dataset.e];if(!vg)return;o["ed/"+b.dataset.e+"/vo"]=vg.vo?null:true}
- else if(a==="votecfm"){if(!isAdmin())return;var vt=D.ed[b.dataset.e];if(!vt)return;var VV={};Object.keys(vt.vote||{}).forEach(function(m){if(!D.mem[m])return;Object.keys(vt.vote[m]||{}).forEach(function(p){if(D.pubs[p]&&!D.pubs[p].closed)VV[p]=(VV[p]||0)+1})});if(!Object.keys(VV).length)return;if(armed!=="vc"+b.dataset.e){armed="vc"+b.dataset.e;render();return}armed=null;var left=(vt.n||12)-Object.keys(vt.pubs||{}).length,tp=Object.keys(VV).filter(function(p){return !(vt.pubs||{})[p]}).sort(function(x,y){return VV[y]-VV[x]||D.pubs[x].name.localeCompare(D.pubs[y].name,"sk")}).slice(0,Math.max(0,left));tp.forEach(function(p,ix){var bb=D.pubs[p].beers?Object.keys(D.pubs[p].beers).filter(function(q){return !D.pubs[p].beers[q].off}):[];o["ed/"+b.dataset.e+"/pubs/"+p]={t:now+ix,beer:bb.length===1?D.pubs[p].beers[bb[0]].name:""}});o["ed/"+b.dataset.e+"/vo"]=null;pagerIdx=0}
+ else if(a==="votetog"){if(!isAdmin())return;var vg=D.ed[b.dataset.e];if(!vg)return;o["ed/"+b.dataset.e+"/vo"]=!vg.vo}
+ else if(a==="votecfm"){if(!isAdmin())return;var vt=D.ed[b.dataset.e];if(!vt)return;var VV={};Object.keys(vt.vote||{}).forEach(function(m){if(!D.mem[m])return;Object.keys(vt.vote[m]||{}).forEach(function(p){if(D.pubs[p]&&!D.pubs[p].closed)VV[p]=(VV[p]||0)+1})});if(!Object.keys(VV).length)return;if(armed!=="vc"+b.dataset.e){armed="vc"+b.dataset.e;render();return}armed=null;var left=(vt.n||12)-Object.keys(vt.pubs||{}).length,tp=Object.keys(VV).filter(function(p){return !(vt.pubs||{})[p]}).sort(function(x,y){return VV[y]-VV[x]||D.pubs[x].name.localeCompare(D.pubs[y].name,"sk")}).slice(0,Math.max(0,left));tp.forEach(function(p,ix){var bb=D.pubs[p].beers?Object.keys(D.pubs[p].beers).filter(function(q){return !D.pubs[p].beers[q].off}):[];o["ed/"+b.dataset.e+"/pubs/"+p]={t:now+ix,beer:bb.length===1?D.pubs[p].beers[bb[0]].name:""}});o["ed/"+b.dataset.e+"/vo"]=false;pagerIdx=0}
  else if(a==="phpick"){var fi=document.getElementById("phf");if(fi)fi.click();return}
  else if(a==="phbig"){phBig=!phBig;render();return}
- else if(a==="phdel"){if(!online){alert("Fotky vyžadujú internet.");return}if(!isAdmin())return;var phe=b.dataset.e;if(armed!=="phd"+phe){armed="phd"+phe;render();return}armed=null;fetch(phUrl(phe),{method:"DELETE"}).catch(function(){});delete PH[phe];o[(phe==="cans"?"cm/ph":"ed/"+phe+"/ph")]=null}
+ else if(a==="phdel"){if(isAdmin()&&online&&confirm("Odstrániť fotku?"))phWrite(b.dataset.e,null);return}
  else if(a==="canadd"){var cq=((document.getElementById("canq")||{}).value||"").trim();if(!cq)return;var nq=norm(cq),dbr=CANDB.filter(function(r){return norm(r[0])===nq})[0];if(Object.keys(D.cans).some(function(i){return norm(D.cans[i].name)===nq}))return;o["cans/"+uid()]=canFrom(dbr||[cq],now)}
  else if(a==="canall"){var hv={};Object.keys(D.cans).forEach(function(i){hv[norm(D.cans[i].name)]=1});CANDB.filter(function(r){return !hv[norm(r[0])]}).forEach(function(r,ix){o["cans/"+uid()]=canFrom(r,now+ix)})}
  else if(a==="candel"){if(!isAdmin())return;if(armed!=="cd"+id){armed="cd"+id;render();return}armed=null;o["cans/"+id]=null}
@@ -2090,7 +2086,7 @@ document.addEventListener("click",function(e){
  else if(a==="cmeclr"){if((D.cm||{}).lock)return;var me0=LS.g("cme");LS.s("cme","");if(!me0){render();return}o["cp/"+me0]=null}
  else if(a==="cprem"){if((D.cm||{}).lock||!isAdmin())return;if(LS.g("cme")===id)LS.s("cme","");o["cp/"+id]=null}
  else if(a==="crate"){var crt=cRater();if(!crt||(D.cm||{}).lock)return;var cvv=parseInt(b.dataset.v,10),ck=b.dataset.k,cur=((((D.cv||{})[id]||{})[crt]||{})[ck]);o["cv/"+id+"/"+crt+"/"+ck]=cur===cvv?null:cvv;if(!D.cp[crt])o["cp/"+crt]=true}
- else if(a==="cmok"){if((D.cm||{}).lock)return;var cin=document.querySelector('[data-f="cmn"]'),cnn=cin?parseInt(cin.value,10):parseInt((D.cm||{}).n,10);if(isNaN(cnn)||cnn<1)return;if(cnn>30)cnn=30;o["cm/n"]=cnn;o["cm/ok"]=true}
+ else if(a==="cmok"){if((D.cm||{}).lock)return;var cin=document.querySelector('[data-f="cmn"]'),cnn=cin?parseInt(cin.value,10):parseInt((D.cm||{}).n,10);if(isNaN(cnn)||cnn<1)return;if(cnn>30)cnn=30;o["cm/n"]=cnn;var slots={};for(var j=1;j<=cnn;j++)slots["s"+j]=true;o["cm/slots"]=slots;o["cm/ok"]=true}
  else if(a==="cmedit"){if(!isAdmin()||(D.cm||{}).lock)return;o["cm/ok"]=null}
  else if(a==="lockeds"){if(!isAdmin())return;Object.keys(D.ed).forEach(function(e){if(!D.ed[e].lock)o["ed/"+e+"/lock"]=true});umsg="Ročníky zamknuté."}
  else if(a==="lockcans"){if(!isAdmin()||(D.cm||{}).lock)return;o["cm/lock"]=true;umsg="Plechovky zamknuté."}
@@ -2116,7 +2112,7 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("change",function(e){
  var t=e.target,sl=t.dataset.sel,o2={};if(!secureSession)return;
- if(t.id!=="accountPlace"&&t.dataset.f!=="ctip"&&sl!=="miss"&&!(isAdmin()&&(["name","price","ishow","pclosed","pname","parea","bname","btap","cname","cvol","cabv","en","ppos"].includes(t.dataset.f)||sl==="beer")))return;
+ if(t.id!=="accountPlace"&&t.dataset.f!=="ctip"&&t.dataset.f!=="vote"&&sl!=="miss"&&!(isAdmin()&&(["name","price","ishow","pclosed","pname","parea","bname","btap","cname","cvol","cabv","en","ppos","cansw","cmn","phf"].includes(t.dataset.f)||sl==="beer")))return;
  if(t.id==="accountPlace"){
   if(acsub==="grp"&&!isAdmin())return;
   o2[(acsub==="ind"?"ind/"+DEV:"meta")+"/accountPlace"]=t.value.trim()||null;
@@ -2142,7 +2138,7 @@ document.addEventListener("change",function(e){
   W(o2);return}
  if(t.dataset.f==="phf"){phUpload(t);return}
  if(t.dataset.f==="ppos"){var pe=t.dataset.e,Ep=D.ed[pe];if(!Ep||Ep.lock){render();return}var ord=byT(Ep.pubs||{}),ix=pagerIdx,nv=parseInt(t.value,10);if(isNaN(nv)||!ord[ix]){render();return}nv=Math.max(1,Math.min(ord.length,nv))-1;if(nv===ix){render();return}ord.splice(nv,0,ord.splice(ix,1)[0]);var base=Math.min.apply(null,ord.map(function(p){return Ep.pubs[p].t||0}));ord.forEach(function(p,j){if((Ep.pubs[p].t||0)!==base+j)o2["ed/"+pe+"/pubs/"+p+"/t"]=base+j});pagerIdx=nv;W(o2);return}
- if(t.dataset.f==="vote"){var ve=D.ed[t.dataset.e];if(!ve||ve.lock){render();return}if(!D.mem[who()]){msg="name";render();return}if(t.checked&&Object.keys((ve.vote||{})[who()]||{}).length>=(ve.n||12)){render();return}o2["ed/"+t.dataset.e+"/vote/"+who()+"/"+t.dataset.id]=t.checked?true:null;W(o2);return}
+ if(t.dataset.f==="vote"){var ve=D.ed[t.dataset.e];if(!online||!ve||!ve.vo||ve.lock){render();return}var my=Object.keys((ve.vote||{})[who()]||{}).filter(function(p){return p!==t.dataset.id});if(t.checked)my.push(t.dataset.id);if(my.length>ve.n){render();return}var ballot={};my.forEach(function(p,i){ballot["s"+(i+1)]=p});o2["ballots/"+t.dataset.e+"/"+who()]=my.length?ballot:null;W(o2);return}
  if(t.dataset.f==="en"){var cn=parseInt(t.value,10);if(cn>=1&&cn<=40){o2["ed/"+t.dataset.e+"/n"]=cn;W(o2)}else render();return}
  if(t.dataset.f==="bname"){var nv=t.value.trim(),pb=D.pubs[t.dataset.id],ob=pb&&pb.beers&&pb.beers[t.dataset.b];if(!nv||!ob){render();return}var old=ob.name;o2["pubs/"+t.dataset.id+"/beers/"+t.dataset.b+"/name"]=nv;Object.keys(D.ed).filter(function(e){return !D.ed[e].lock&&!edPast(D.ed[e])}).forEach(function(e){var sp=(D.ed[e].pubs||{})[t.dataset.id];if(sp&&norm(sp.beer||"")===norm(old))o2["ed/"+e+"/pubs/"+t.dataset.id+"/beer"]=nv});W(o2);return}
  if((t.dataset.f==="pclosed"||t.dataset.f==="minactive")&&!isAdmin()){render();return}
@@ -2159,6 +2155,7 @@ document.addEventListener("change",function(e){
  W(o);
 });
 document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.hasAttribute&&e.target.hasAttribute("data-enter")){var r=e.target.closest(".add")||e.target.closest(".card"),b=r&&r.querySelector("button.pri");if(b)b.click()}});
+window.addEventListener("beforeunload",function(e){if(pending){e.preventDefault();e.returnValue=""}});
 render();
 import("./secure-app.mjs").then(function(m){return m.startSecure(secureSnapshot)}).then(function(bridge){secureBridge=bridge}).catch(function(){secureMessage="Testovacie pripojenie sa nepodarilo spustiť.";render()});
 

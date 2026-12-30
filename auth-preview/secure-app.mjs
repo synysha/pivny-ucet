@@ -33,12 +33,35 @@ function adminCatalog(a,v,s){
  if(c==="ed"){
   if(a.length===2)return !existing&&fields(v,["year","n","no","vo","t","date"])&&typeof v.year==="string"&&/^\d{4}$/.test(v.year)&&int(v.n,1,40)&&int(v.no,1,1000)&&typeof v.vo==="boolean"&&num(v.t,0,1e15)&&(!("date" in v)||str(v.date,32));
   if(!existing||existing.lock===true)return false;
-  if(a.length===3)return f==="n"?int(v,1,40)&&v>=Object.keys(existing.pubs||{}).length:false;
+  if(a.length===3)return f==="n"?int(v,1,40)&&!existing.vo&&v>=Object.keys(existing.pubs||{}).length:f==="vo"?typeof v==="boolean":false;
   if(f==="pubs"&&a.length===4)return !existing.pubs?.[sub]&&!!s.pubs?.[sub]&&s.pubs[sub].closed!==true&&fields(v,["t","beer"])&&num(v.t,0,1e15)&&str(v.beer,80,true);
   if(f==="pubs"&&a.length===5&&existing.pubs?.[sub])return leaf==="t"?num(v,0,1e15):leaf==="beer"?v===null||str(v,80,true):false;
  }
  return false;
 }
+
+
+export function offlineWriteAllowed(obj,session){
+ if(!session||!roles.has(session.role))return false;
+ const id=session.profileId;
+ return Object.keys(obj).length>0&&Object.keys(obj).every(p=>{
+  const a=p.split("/");
+  return a[0]==="ind"&&a.length===4&&a[1]===id&&a[2]==="orders"||
+   a[0]==="orders"&&a.length===3&&a[1]===id||
+   a[0]==="rt"&&a.length===5&&a[4]===id||
+   ["cv","ct"].includes(a[0])&&a[2]===id||
+   a[0]==="cp"&&a.length===2&&a[1]===id||
+   a[0]==="ed"&&a.length===4&&a[2]==="miss"&&a[3]===id;
+ });
+}
+function validBallot(v,e,s){
+ if(!e||!e.vo||e.lock)return false;
+ if(v===null)return true;
+ if(!fields(v,Array.from({length:Math.min(40,e.n||12)},(_,i)=>"s"+(i+1))))return false;
+ const p=Object.values(v);
+ return p.length<=e.n&&new Set(p).size===p.length&&p.every(x=>typeof x==="string"&&key.test(x)&&s.pubs?.[x]&&!s.pubs[x].closed);
+}
+function validPhoto(v){return v===null||fields(v,["d","t"])&&typeof v.d==="string"&&v.d.length<=850000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.d)&&num(v.t,1,1e15)}
 
 export function mapPatch(obj,session,shared){
  if(!session||!roles.has(session.role)||!key.test(session.profileId))throw Error("Chýba overený profil.");
@@ -50,12 +73,18 @@ export function mapPatch(obj,session,shared){
   else if(a[0]==="cv"&&a.length===4&&a[2]===id&&["chut","dizajn"].includes(a[3]))target="shared/"+path;
   else if(a[0]==="ct"&&a.length===3&&a[2]===id)target="shared/"+path;
   else if(a[0]==="ed"&&a.length===4&&a[2]==="miss"&&a[3]===id&&(value===null||typeof value==="string"&&key.test(value)))target="shared/"+path;
+  else if(a[0]==="ballots"&&a.length===3&&a[2]===id&&validBallot(value,shared?.ed?.[a[1]],shared))target="shared/"+path;
+  else if(admin&&a[0]==="ca"&&a.length===2&&shared?.cm?.slots?.[a[1]]===true&&!shared.cm.lock&&(value===null||typeof value==="string"&&key.test(value)&&!!shared.cans?.[value]))target="answers/"+a[1];
+  else if(admin&&a[0]==="photo"&&a.length===2&&(a[1]==="cans"||shared?.ed?.[a[1]])&&validPhoto(value)){
+   target="photos/"+a[1];result["shared/"+(a[1]==="cans"?"cm/ph":"ed/"+a[1]+"/ph")]=value===null?null:value.t;
+  }
   else if(a[0]==="cp"&&a.length===2&&a[1]===id&&value===true)target="shared/"+path;
   else if(a[0]==="ind"&&a[1]===id&&((a.length===4&&(a[2]==="orders"||a[2]==="history"&&value!==null))||(a.length===3&&a[2]==="accountPlace")))target="private/"+id+"/"+a.slice(2).join("/");
   else if(a[0]==="people"&&a.length===2&&(a[1]===id||admin)&&value!==null)target="shared/"+path;
   else if(a[0]==="orders"&&a.length===3&&(a[1]===id||admin))target="shared/"+path;
   else if(a[0]==="groupHistory"&&a.length===3&&(a[1]===id||admin)&&value!==null)target="shared/"+path;
   else if(a[0]==="meta"&&a.length===2&&a[1]==="accountPlace"&&admin)target="shared/"+path;
+  else if(admin&&a[0]==="cm"&&a.length===2&&!shared?.cm?.lock&&!Object.keys(shared?.cv||{}).length&&!Object.keys(shared?.ct||{}).length&&(a[1]==="n"?int(value,1,30):a[1]==="ok"?value===null||value===true:a[1]==="slots"?fields(value,Array.from({length:30},(_,i)=>"s"+(i+1)))&&Object.values(value).every(x=>x===true):false))target="shared/"+path;
   else if(admin&&((a[0]==="cm"&&a.length===2&&a[1]==="lock")||(a[0]==="ed"&&a.length===3&&a[2]==="lock"))&&typeof value==="boolean")target="shared/"+path;
   else if(admin&&adminCatalog(a,value,shared))target="shared/"+path;
   else if(admin&&a.length===1&&catalogs.has(a[0])&&!(shared?.[a[0]]&&Object.keys(shared[a[0]]).length))target="shared/"+path;
@@ -71,14 +100,26 @@ export async function startSecure(notify){
  import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"),
  import("https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js")]);
  const app=appSDK.initializeApp(config),auth=a.getAuth(app),db=d.getDatabase(app);
- let connected=false,session=null,shared=null,privateData=null,profile=null,loaded={shared:false,private:false,profile:false},stopMember=null,stops=[],version=0,member=null;
+ let connected=false,session=null,shared=null,privateData=null,profile=null,answers=null,answersStop=null,answersReady=false,rosterWriting=false,loaded={shared:false,private:false,profile:false},stopMember=null,stops=[],version=0,member=null;
  function emit(message){
-  if(session&&loaded.shared&&loaded.private&&loaded.profile&&profile&&typeof profile.name==="string"){notify({session:{...session,name:profile.name},shared:shared||{},privateData:privateData||{},connected});return}
+  if(session&&loaded.shared&&loaded.private&&loaded.profile&&profile&&typeof profile.name==="string"){notify({session:{...session,name:profile.name},shared:shared||{},privateData:privateData||{},answers:answers||{},answersReady,connected});return}
   notify({session:null,message:message||"Overujem profil a testovacie dáta…"});
  }
- function dropData(){for(const stop of stops)stop();stops=[];session=null;shared=null;privateData=null;profile=null;loaded={shared:false,private:false,profile:false}}
+ function dropData(){if(answersStop)answersStop();answersStop=null;answers=null;answersReady=false;rosterWriting=false;for(const stop of stops)stop();stops=[];session=null;shared=null;privateData=null;profile=null;loaded={shared:false,private:false,profile:false}}
+ function ensureRoster(){
+  if(!connected||!session||!profile||!loaded.shared||!loaded.profile||rosterWriting||shared?.roster?.[session.profileId]?.name===profile.name)return;
+  const current=session;rosterWriting=true;
+  d.set(d.ref(db,root+"/app/shared/roster/"+session.profileId),{name:profile.name}).catch(()=>{}).finally(()=>{if(session===current)rosterWriting=false});
+ }
+ function syncAnswers(){
+  const allowed=session&&(adminRoles.has(session.role)||shared?.cm?.lock===true);
+  if(!allowed){if(answersStop)answersStop();answersStop=null;answers=null;answersReady=false;return}
+  if(answersStop)return;
+  const current=session;
+  answersStop=d.onValue(d.ref(db,root+"/app/answers"),snap=>{if(session===current){answers=snap.val();answersReady=true;emit()}},()=>{if(session===current){answers=null;answersReady=false;emit()}});
+ }
  function clear(){version++;if(stopMember)stopMember();stopMember=null;dropData();member=null}
- d.onValue(d.ref(db,".info/connected"),snap=>{connected=snap.val()===true;emit(connected?"Overujem profil…":"Bez internetu – táto verzia vyžaduje pripojenie.")});
+ d.onValue(d.ref(db,".info/connected"),snap=>{connected=snap.val()===true;ensureRoster();emit(connected?"Overujem profil…":"Bez internetu – najprv musíš byť prihlásený.")});
  a.onAuthStateChanged(auth,user=>{
   clear();if(!user){emit("Najprv sa prihlás cez Google.");return}
   const v=version,uid=user.uid;
@@ -88,14 +129,15 @@ export async function startSecure(notify){
    session={uid,profileId:member.profileId,role:member.role};const current=session;
    const alive=()=>v===version&&current===session&&auth.currentUser?.uid===uid;
    const fail=()=>{if(alive()){dropData();emit("Prístup zamietnutý alebo zrušený.")}};
-   const watch=(path,field,callback)=>stops.push(d.onValue(d.ref(db,path),s=>{if(alive()){callback(s.val());loaded[field]=true;emit()}},fail));
+   const watch=(path,field,callback)=>stops.push(d.onValue(d.ref(db,path),s=>{if(alive()){callback(s.val());loaded[field]=true;if(field==="shared")syncAnswers();ensureRoster();emit()}},fail));
    watch(root+"/profiles/"+session.profileId,"profile",x=>profile=x);
    watch(root+"/app/shared","shared",x=>shared=x);
    watch(root+"/app/private/"+session.profileId,"private",x=>privateData=x);
   },()=>{dropData();emit("Členstvo sa nepodarilo overiť.")});
  });
  return {
-  write(obj){if(!connected||!session||!profile||!loaded.shared||!loaded.private||auth.currentUser?.uid!==session.uid)throw Error("Testovacia verzia vyžaduje internet a overený profil.");const patch=mapPatch(obj,session,shared);return d.update(d.ref(db,root+"/app"),patch)},
+  write(obj){if(!session||!profile||!loaded.shared||!loaded.private||auth.currentUser?.uid!==session.uid)throw Error("Najprv sa prihlás.");if(!connected&&!offlineWriteAllowed(obj,session))throw Error("Táto funkcia vyžaduje internet.");if(Object.keys(obj).some(p=>p.startsWith("ca/"))&&!answersReady)throw Error("Počkaj na načítanie správnych odpovedí.");const patch=mapPatch(obj,session,shared);return d.update(d.ref(db,root+"/app"),patch)},
+  async readPhoto(id){if(!session||!connected||!key.test(id))throw Error("Fotky vyžadujú internet.");const current=session,snap=await d.get(d.ref(db,root+"/app/photos/"+id));if(session!==current)throw Error("Profil sa zmenil.");const value=snap.val();return validPhoto(value)?value:null},
   refresh(){emit()},
   async logout(){await a.signOut(auth);location.href="./index.html"}
  };
