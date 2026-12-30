@@ -1,0 +1,480 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "authPilot": {
+      "rooms": {
+        "$room": {
+          "members": {
+            "$uid": {
+              ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && auth.uid === $uid"
+            }
+          },
+          "profiles": {
+            "$profile": {
+              ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile"
+            }
+          },
+          "settings": {
+            "ratingOpen": {
+              ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid",
+              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && newData.isBoolean()",
+              ".validate": "newData.isBoolean()"
+            }
+          },
+          "ratings": {
+            "demo": {
+              "$profile": {
+                ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile",
+                ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile && root.child('authPilot/rooms').child($room).child('settings/ratingOpen').val() === true && newData.exists() && newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)",
+                ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)"
+              }
+            }
+          },
+          "app": {
+            "shared": {
+              ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid",
+              "items": {
+                ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) && !data.exists() && newData.exists()",
+                "$item": {
+                  ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) && newData.exists()",
+                  ".validate": "newData.hasChildren(['name','price'])",
+                  "name": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+                  },
+                  "price": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+                  },
+                  "type": {
+                    ".validate": "newData.val() === 'b' || newData.val() === 'l'"
+                  },
+                  "t": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000000"
+                  },
+                  "show": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "ic": {
+                    ".validate": "newData.val() === 'beer' || newData.val() === 'small' || newData.val() === 'shot' || newData.val() === 'cola' || newData.val() === 'bottle' || newData.val() === 'gin' || newData.val() === 'cocktail' || newData.val() === 'wine' || newData.val() === 'can' || newData.val() === 'fries' || newData.val() === 'bowl'"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
+              },
+              "pubs": {
+                ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) && !data.exists() && newData.exists()",
+                "$pub": {
+                  ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) && newData.exists()",
+                  ".validate": "newData.hasChildren(['name'])",
+                  "name": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+                  },
+                  "area": {
+                    ".validate": "newData.isString() && newData.val().length <= 60"
+                  },
+                  "t": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000000"
+                  },
+                  "closed": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "lat": {
+                    ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+                  },
+                  "lng": {
+                    ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+                  },
+                  "geo": {
+                    ".validate": "newData.val() === 'set' || newData.val() === 'osm' || newData.val() === 'approx'"
+                  },
+                  "beers": {
+                    "$beer": {
+                      ".validate": "newData.hasChildren(['name','t'])",
+                      "name": {
+                        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+                      },
+                      "t": {
+                        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000000"
+                      },
+                      "off": {
+                        ".validate": "newData.isBoolean()"
+                      },
+                      "$other": {
+                        ".validate": false
+                      }
+                    }
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
+              },
+              "ed": {
+                ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) && !data.exists() && newData.exists()",
+                "$edition": {
+                  ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) && newData.exists()",
+                  ".validate": "newData.hasChildren(['year','n','no','t'])",
+                  "year": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 4"
+                  },
+                  "n": {
+                    ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 40"
+                  },
+                  "no": {
+                    ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000"
+                  },
+                  "t": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000000"
+                  },
+                  "date": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+                  },
+                  "vo": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "lock": {
+                    ".validate": "newData.isBoolean()"
+                  },
+                  "pubs": {
+                    "$pub": {
+                      ".validate": "newData.hasChildren(['t']) && newData.parent().parent().parent().parent().child('pubs').child($pub).exists()",
+                      "t": {
+                        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000000"
+                      },
+                      "beer": {
+                        ".validate": "newData.isString() && newData.val().length <= 80"
+                      },
+                      "$other": {
+                        ".validate": false
+                      }
+                    }
+                  },
+                  "miss": {
+                    "$profile": {
+                      ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile) && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).exists() && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('lock').val() !== true && (!newData.exists() || (newData.isString() && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('pubs').child(newData.val()).exists()))",
+                      ".validate": "newData.isString() && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('pubs').child(newData.val()).exists()"
+                    }
+                  },
+                  "ph": {
+                    ".validate": "newData.isNumber() && newData.val() > 0"
+                  }
+                }
+              },
+              "cans": {
+                ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) && !data.exists() && newData.exists()",
+                "$can": {
+                  ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) && newData.exists()",
+                  ".validate": "newData.hasChildren(['name'])",
+                  "name": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+                  },
+                  "t": {
+                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000000"
+                  },
+                  "vol": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 5"
+                  },
+                  "abv": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 6"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
+              },
+              "cm": {
+                ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')",
+                "ph": {
+                  ".validate": "newData.isNumber() && newData.val() > 0"
+                },
+                "n": {
+                  ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 30 && (newData.val() === data.val() || (!root.child('authPilot/rooms').child($room).child('app/shared').child('cv').exists() && !root.child('authPilot/rooms').child($room).child('app/shared').child('ct').exists() && !root.child('authPilot/rooms').child($room).child('app').child('answers').exists()))"
+                },
+                "ok": {
+                  ".validate": "newData.val() === true"
+                },
+                "lock": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "slots": {
+                  "$slot": {
+                    ".validate": "newData.val() === true && (($slot === 's1' && newData.parent().parent().child('n').val() >= 1) || ($slot === 's2' && newData.parent().parent().child('n').val() >= 2) || ($slot === 's3' && newData.parent().parent().child('n').val() >= 3) || ($slot === 's4' && newData.parent().parent().child('n').val() >= 4) || ($slot === 's5' && newData.parent().parent().child('n').val() >= 5) || ($slot === 's6' && newData.parent().parent().child('n').val() >= 6) || ($slot === 's7' && newData.parent().parent().child('n').val() >= 7) || ($slot === 's8' && newData.parent().parent().child('n').val() >= 8) || ($slot === 's9' && newData.parent().parent().child('n').val() >= 9) || ($slot === 's10' && newData.parent().parent().child('n').val() >= 10) || ($slot === 's11' && newData.parent().parent().child('n').val() >= 11) || ($slot === 's12' && newData.parent().parent().child('n').val() >= 12) || ($slot === 's13' && newData.parent().parent().child('n').val() >= 13) || ($slot === 's14' && newData.parent().parent().child('n').val() >= 14) || ($slot === 's15' && newData.parent().parent().child('n').val() >= 15) || ($slot === 's16' && newData.parent().parent().child('n').val() >= 16) || ($slot === 's17' && newData.parent().parent().child('n').val() >= 17) || ($slot === 's18' && newData.parent().parent().child('n').val() >= 18) || ($slot === 's19' && newData.parent().parent().child('n').val() >= 19) || ($slot === 's20' && newData.parent().parent().child('n').val() >= 20) || ($slot === 's21' && newData.parent().parent().child('n').val() >= 21) || ($slot === 's22' && newData.parent().parent().child('n').val() >= 22) || ($slot === 's23' && newData.parent().parent().child('n').val() >= 23) || ($slot === 's24' && newData.parent().parent().child('n').val() >= 24) || ($slot === 's25' && newData.parent().parent().child('n').val() >= 25) || ($slot === 's26' && newData.parent().parent().child('n').val() >= 26) || ($slot === 's27' && newData.parent().parent().child('n').val() >= 27) || ($slot === 's28' && newData.parent().parent().child('n').val() >= 28) || ($slot === 's29' && newData.parent().parent().child('n').val() >= 29) || ($slot === 's30' && newData.parent().parent().child('n').val() >= 30))"
+                  }
+                }
+              },
+              "mem": {
+                ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')"
+              },
+              "rt": {
+                "$edition": {
+                  "$pub": {
+                    "$kind": {
+                      "$profile": {
+                        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile && ($kind === 'pivo' || $kind === 'krcma' || $kind === 'obsluha') && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('pubs').child($pub).exists() && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('lock').val() !== true && (!newData.exists() || (newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)))",
+                        ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)"
+                      }
+                    }
+                  }
+                }
+              },
+              "cv": {
+                "$slot": {
+                  "$profile": {
+                    "$kind": {
+                      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile && (root.child('authPilot/rooms').child($room).child('app/shared').child('cm/slots').child($slot).val() === true && root.child('authPilot/rooms').child($room).child('app/shared').child('cm/lock').val() !== true) && ($kind === 'chut' || $kind === 'dizajn') && (!newData.exists() || (newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)))",
+                      ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5)"
+                    }
+                  }
+                }
+              },
+              "ct": {
+                "$slot": {
+                  "$profile": {
+                    ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile && (root.child('authPilot/rooms').child($room).child('app/shared').child('cm/slots').child($slot).val() === true && root.child('authPilot/rooms').child($room).child('app/shared').child('cm/lock').val() !== true) && (!newData.exists() || (newData.isString() && root.child('authPilot/rooms').child($room).child('app/shared').child('cans').child(newData.val()).exists()))",
+                    ".validate": "newData.isString() && root.child('authPilot/rooms').child($room).child('app/shared').child('cans').child(newData.val()).exists()"
+                  }
+                }
+              },
+              "cp": {
+                "$profile": {
+                  ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile && root.child('authPilot/rooms').child($room).child('app/shared').child('cm/lock').val() !== true && newData.val() === true",
+                  ".validate": "newData.val() === true"
+                }
+              },
+              "people": {
+                "$profile": {
+                  ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile || (auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner'))) && !data.exists() && newData.exists() && root.child('authPilot/rooms').child($room).child('owners').child($profile).isString() && root.child('authPilot/rooms').child($room).child('members').child(root.child('authPilot/rooms').child($room).child('owners').child($profile).val()).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(root.child('authPilot/rooms').child($room).child('owners').child($profile).val()).child('profileId').val() === $profile && (newData.hasChildren(['name','mid','t']) && newData.child('mid').val() === $profile && newData.child('name').isString() && newData.child('name').val() === root.child('authPilot/rooms').child($room).child('profiles').child($profile).child('name').val() && newData.child('t').isNumber())",
+                  ".validate": "newData.hasChildren(['name','mid','t']) && newData.child('mid').val() === $profile && newData.child('name').isString() && newData.child('name').val() === root.child('authPilot/rooms').child($room).child('profiles').child($profile).child('name').val() && newData.child('t').isNumber()",
+                  "mid": {
+                    ".validate": "newData.val() === $profile"
+                  },
+                  "name": {
+                    ".validate": "newData.isString()"
+                  },
+                  "t": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
+              },
+              "orders": {
+                "$profile": {
+                  "$order": {
+                    ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile || (auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner'))) && root.child('authPilot/rooms').child($room).child('app/shared').child('people').child($profile).exists() && ((data.exists() && !newData.exists()) || (!data.exists() && newData.exists() && (newData.hasChildren(['i','name','price','t']) && newData.child('i').isString() && root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('show').val() !== false && root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).exists() && newData.child('name').val() === root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('name').val() && newData.child('price').isNumber() && newData.child('price').val() === root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('price').val() && newData.child('t').isNumber())))",
+                    ".validate": "newData.hasChildren(['i','name','price','t']) && newData.child('i').isString() && root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('show').val() !== false && root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).exists() && newData.child('name').val() === root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('name').val() && newData.child('price').isNumber() && newData.child('price').val() === root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('price').val() && newData.child('t').isNumber()",
+                    "i": {
+                      ".validate": "newData.isString()"
+                    },
+                    "name": {
+                      ".validate": "newData.isString()"
+                    },
+                    "price": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "t": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  }
+                }
+              },
+              "meta": {
+                "accountPlace": {
+                  ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && (!newData.exists() || (newData.isString() && newData.val().length <= 60))",
+                  ".validate": "newData.isString() && newData.val().length <= 60"
+                }
+              },
+              "groupHistory": {
+                "$profile": {
+                  "$receipt": {
+                    ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile || (auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner'))) && !data.exists() && newData.exists() && (newData.hasChildren(['k','t0','t1','lines','tot','orderIds','p']) && newData.child('k').val() === 'g' && newData.child('p').val() === $profile && newData.child('t0').isNumber() && newData.child('t1').isNumber() && newData.child('tot').isNumber() && newData.child('tot').val() >= 0 && newData.child('orderIds').child($receipt).val() === true && root.child('authPilot/rooms').child($room).child('app/shared').child('orders').child($profile).child($receipt).exists() && !newData.parent().parent().parent().child('orders').child($profile).child($receipt).exists())",
+                    ".validate": "newData.hasChildren(['k','t0','t1','lines','tot','orderIds','p']) && newData.child('k').val() === 'g' && newData.child('p').val() === $profile && newData.child('t0').isNumber() && newData.child('t1').isNumber() && newData.child('tot').isNumber() && newData.child('tot').val() >= 0 && newData.child('orderIds').child($receipt).val() === true && root.child('authPilot/rooms').child($room).child('app/shared').child('orders').child($profile).child($receipt).exists() && !newData.parent().parent().parent().child('orders').child($profile).child($receipt).exists()",
+                    "k": {
+                      ".validate": "newData.val() === 'g'"
+                    },
+                    "p": {
+                      ".validate": "newData.val() === $profile"
+                    },
+                    "nm": {
+                      ".validate": "newData.isString()"
+                    },
+                    "t0": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "t1": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "tot": {
+                      ".validate": "newData.isNumber() && newData.val() >= 0"
+                    },
+                    "place": {
+                      ".validate": "newData.isString() && newData.val().length <= 60"
+                    },
+                    "lines": {
+                      "$line": {
+                        ".validate": "newData.hasChildren(['n','c','s'])",
+                        "n": {
+                          ".validate": "newData.isString()"
+                        },
+                        "c": {
+                          ".validate": "newData.isNumber() && newData.val() > 0"
+                        },
+                        "s": {
+                          ".validate": "newData.isNumber() && newData.val() >= 0"
+                        },
+                        "$other": {
+                          ".validate": false
+                        }
+                      }
+                    },
+                    "orderIds": {
+                      "$order": {
+                        ".validate": "newData.val() === true && root.child('authPilot/rooms').child($room).child('app/shared').child('orders').child($profile).child($order).exists() && !newData.parent().parent().parent().parent().parent().child('orders').child($profile).child($order).exists()"
+                      }
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  }
+                }
+              },
+              "ballots": {
+                "$edition": {
+                  "$profile": {
+                    ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile) && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('vo').val() === true && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('lock').val() !== true",
+                    "$slot": {
+                      ".validate": "(($slot === 's1' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 1) || ($slot === 's2' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 2) || ($slot === 's3' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 3) || ($slot === 's4' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 4) || ($slot === 's5' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 5) || ($slot === 's6' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 6) || ($slot === 's7' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 7) || ($slot === 's8' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 8) || ($slot === 's9' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 9) || ($slot === 's10' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 10) || ($slot === 's11' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 11) || ($slot === 's12' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 12) || ($slot === 's13' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 13) || ($slot === 's14' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 14) || ($slot === 's15' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 15) || ($slot === 's16' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 16) || ($slot === 's17' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 17) || ($slot === 's18' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 18) || ($slot === 's19' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 19) || ($slot === 's20' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 20) || ($slot === 's21' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 21) || ($slot === 's22' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 22) || ($slot === 's23' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 23) || ($slot === 's24' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 24) || ($slot === 's25' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 25) || ($slot === 's26' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 26) || ($slot === 's27' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 27) || ($slot === 's28' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 28) || ($slot === 's29' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 29) || ($slot === 's30' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 30) || ($slot === 's31' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 31) || ($slot === 's32' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 32) || ($slot === 's33' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 33) || ($slot === 's34' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 34) || ($slot === 's35' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 35) || ($slot === 's36' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 36) || ($slot === 's37' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 37) || ($slot === 's38' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 38) || ($slot === 's39' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 39) || ($slot === 's40' && root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($edition).child('n').val() >= 40)) && newData.isString() && root.child('authPilot/rooms').child($room).child('app/shared').child('pubs').child(newData.val()).exists() && root.child('authPilot/rooms').child($room).child('app/shared').child('pubs').child(newData.val()).child('closed').val() !== true"
+                    },
+                    ".validate": "newData.hasChildren()"
+                  }
+                }
+              },
+              "roster": {
+                "$profile": {
+                  ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile) && newData.exists()",
+                  ".validate": "newData.hasChildren(['name'])",
+                  "name": {
+                    ".validate": "newData.isString() && newData.val() === root.child('authPilot/rooms').child($room).child('profiles').child($profile).child('name').val()"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
+              }
+            },
+            "private": {
+              "$profile": {
+                ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile",
+                "orders": {
+                  "$order": {
+                    ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile && ((data.exists() && !newData.exists()) || (!data.exists() && newData.exists() && (newData.hasChildren(['i','name','price','t']) && newData.child('i').isString() && root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('show').val() !== false && root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).exists() && newData.child('name').val() === root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('name').val() && newData.child('price').isNumber() && newData.child('price').val() === root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('price').val() && newData.child('t').isNumber())))",
+                    ".validate": "newData.hasChildren(['i','name','price','t']) && newData.child('i').isString() && root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('show').val() !== false && root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).exists() && newData.child('name').val() === root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('name').val() && newData.child('price').isNumber() && newData.child('price').val() === root.child('authPilot/rooms').child($room).child('app/shared').child('items').child(newData.child('i').val()).child('price').val() && newData.child('t').isNumber()",
+                    "i": {
+                      ".validate": "newData.isString()"
+                    },
+                    "name": {
+                      ".validate": "newData.isString()"
+                    },
+                    "price": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "t": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  }
+                },
+                "accountPlace": {
+                  ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile && (!newData.exists() || (newData.isString() && newData.val().length <= 60))",
+                  ".validate": "newData.isString() && newData.val().length <= 60"
+                },
+                "history": {
+                  "$receipt": {
+                    ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val() === $profile && !data.exists() && newData.exists() && (newData.hasChildren(['k','t0','t1','lines','tot','orderIds','o']) && newData.child('k').val() === 'i' && newData.child('o').val() === $profile && newData.child('t0').isNumber() && newData.child('t1').isNumber() && newData.child('tot').isNumber() && newData.child('tot').val() >= 0 && newData.child('orderIds').child($receipt).val() === true && root.child('authPilot/rooms').child($room).child('app/private').child($profile).child('orders').child($receipt).exists() && !newData.parent().parent().child('orders').child($receipt).exists())",
+                    ".validate": "newData.hasChildren(['k','t0','t1','lines','tot','orderIds','o']) && newData.child('k').val() === 'i' && newData.child('o').val() === $profile && newData.child('t0').isNumber() && newData.child('t1').isNumber() && newData.child('tot').isNumber() && newData.child('tot').val() >= 0 && newData.child('orderIds').child($receipt).val() === true && root.child('authPilot/rooms').child($room).child('app/private').child($profile).child('orders').child($receipt).exists() && !newData.parent().parent().child('orders').child($receipt).exists()",
+                    "k": {
+                      ".validate": "newData.val() === 'i'"
+                    },
+                    "o": {
+                      ".validate": "newData.val() === $profile"
+                    },
+                    "nm": {
+                      ".validate": "newData.isString()"
+                    },
+                    "t0": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "t1": {
+                      ".validate": "newData.isNumber()"
+                    },
+                    "tot": {
+                      ".validate": "newData.isNumber() && newData.val() >= 0"
+                    },
+                    "place": {
+                      ".validate": "newData.isString() && newData.val().length <= 60"
+                    },
+                    "lines": {
+                      "$line": {
+                        ".validate": "newData.hasChildren(['n','c','s'])",
+                        "n": {
+                          ".validate": "newData.isString()"
+                        },
+                        "c": {
+                          ".validate": "newData.isNumber() && newData.val() > 0"
+                        },
+                        "s": {
+                          ".validate": "newData.isNumber() && newData.val() >= 0"
+                        },
+                        "$other": {
+                          ".validate": false
+                        }
+                      }
+                    },
+                    "orderIds": {
+                      "$order": {
+                        ".validate": "newData.val() === true && root.child('authPilot/rooms').child($room).child('app/private').child($profile).child('orders').child($order).exists() && !newData.parent().parent().parent().parent().child('orders').child($order).exists()"
+                      }
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  }
+                }
+              }
+            },
+            "answers": {
+              ".read": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid) && ((auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) || root.child('authPilot/rooms').child($room).child('app/shared').child('cm/lock').val() === true)",
+              "$slot": {
+                ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) && root.child('authPilot/rooms').child($room).child('app/shared').child('cm/lock').val() !== true && root.child('authPilot/rooms').child($room).child('app/shared').child('cm/slots').child($slot).val() === true",
+                ".validate": "newData.isString() && root.child('authPilot/rooms').child($room).child('app/shared').child('cans').child(newData.val()).exists()"
+              }
+            },
+            "photos": {
+              "$photo": {
+                ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid",
+                ".write": "(auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('active').val() === true && root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').isString() && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'member' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner') && root.child('authPilot/rooms').child($room).child('owners').child(root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('profileId').val()).val() === auth.uid && (root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'admin' || root.child('authPilot/rooms').child($room).child('members').child(auth.uid).child('role').val() === 'owner')) && ($photo === 'cans' || root.child('authPilot/rooms').child($room).child('app/shared').child('ed').child($photo).exists())",
+                ".validate": "newData.hasChildren(['d','t'])",
+                "d": {
+                  ".validate": "newData.isString() && newData.val().length <= 850000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+                },
+                "t": {
+                  ".validate": "newData.isNumber() && newData.val() > 0"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
